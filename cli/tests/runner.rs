@@ -1,0 +1,64 @@
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+
+use aoc::cli::{Day, Lang};
+use aoc::runner;
+
+fn hs() -> PathBuf {
+    PathBuf::from("/repo/haskell")
+}
+fn py() -> PathBuf {
+    PathBuf::from("/repo/python")
+}
+
+#[test]
+fn haskell_invocations_match_the_command_table() {
+    let run = runner::invocation(runner::Task::Run, Lang::Hs, &hs(), &py(), Day::new(1));
+    assert_eq!(
+        (run.program.as_str(), run.args.clone(), run.cwd.clone()),
+        ("cabal", vec!["run".to_string(), "day01".to_string()], hs())
+    );
+    let test = runner::invocation(runner::Task::Test, Lang::Hs, &hs(), &py(), Day::new(1));
+    assert_eq!(test.args, vec!["test", "day01"]);
+    let repl = runner::invocation(runner::Task::Repl, Lang::Hs, &hs(), &py(), Day::new(1));
+    assert_eq!(repl.args, vec!["repl", "Day01.Solution"]);
+}
+
+#[test]
+fn python_invocations_match_the_command_table() {
+    let run = runner::invocation(runner::Task::Run, Lang::Py, &hs(), &py(), Day::new(7));
+    assert_eq!(
+        (run.program.as_str(), run.args, run.cwd),
+        ("python", vec!["day07.py".to_string()], py())
+    );
+    let test = runner::invocation(runner::Task::Test, Lang::Py, &hs(), &py(), Day::new(7));
+    assert_eq!(test.args, vec!["-m", "pytest", "test_day07.py", "-v"]);
+    let repl = runner::invocation(runner::Task::Repl, Lang::Py, &hs(), &py(), Day::new(7));
+    assert_eq!(repl.args, vec!["-i", "day07.py"]);
+}
+
+#[test]
+fn exec_propagates_a_failing_child_code() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = dir.path().join("fake-cabal");
+    std::fs::write(&script, "#!/bin/sh\nexit 7\n").unwrap();
+    let mut perms = std::fs::metadata(&script).unwrap().permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&script, perms).unwrap();
+    let invocation = runner::Invocation {
+        program: script.display().to_string(),
+        args: vec![],
+        cwd: dir.path().into(),
+    };
+    assert_eq!(runner::exec(&invocation).unwrap(), 7);
+}
+
+#[test]
+fn exec_reports_a_missing_program_as_3() {
+    let invocation = runner::Invocation {
+        program: "definitely-not-installed".into(),
+        args: vec![],
+        cwd: "/".into(),
+    };
+    assert_eq!(runner::exec(&invocation).unwrap_err().exit_code(), 3);
+}
