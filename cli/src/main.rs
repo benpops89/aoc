@@ -1,14 +1,33 @@
-mod cli;
-mod config;
-mod error;
+use std::process::ExitCode;
 
 use clap::Parser;
 
-#[derive(Parser)]
-#[command(name = "aoc", version, about = "Advent of Code harness")]
-struct Cli {}
+use aoc::cli::{Cli, Command};
+use aoc::config::Config;
+use aoc::error::AppError;
 
-fn main() -> std::process::ExitCode {
-    let _ = Cli::parse();
-    std::process::ExitCode::SUCCESS
+fn run() -> Result<(), AppError> {
+    let cli = Cli::parse();
+    let cwd = std::env::current_dir()
+        .map_err(|e| AppError::io("cannot read the working directory", e))?;
+    let _cfg = Config::resolve(&cli.global, &cwd, &|k| std::env::var(k).ok())?;
+    match cli.command {
+        Command::New { .. }
+        | Command::Run { .. }
+        | Command::Test { .. }
+        | Command::Repl { .. }
+        | Command::Submit { .. }
+        | Command::Mentor { .. }
+        | Command::Sync => Ok(()),
+    }
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("aoc: {err}");
+            ExitCode::from(err.exit_code())
+        }
+    }
 }

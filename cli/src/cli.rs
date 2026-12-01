@@ -1,6 +1,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use clap::{Args, Parser, Subcommand};
+
 use crate::error::AppError;
 
 /// A day of Advent of Code, 1 to 25.
@@ -104,6 +106,62 @@ impl fmt::Display for Lang {
             Lang::Py => "py",
         })
     }
+}
+
+
+#[derive(Debug, Parser)]
+#[command(name = "aoc", version, about = "Advent of Code harness")]
+pub struct Cli {
+    #[command(flatten)]
+    pub global: Global,
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+/// Flags accepted before or after any subcommand.
+#[derive(Debug, Args)]
+pub struct Global {
+    /// Target language: hs or py.
+    #[arg(short = 'l', long, global = true, value_name = "hs|py")]
+    pub lang: Option<Lang>,
+    /// Puzzle year (defaults to the current local year).
+    #[arg(short = 'y', long, global = true, value_name = "YYYY")]
+    pub year: Option<i32>,
+    /// Skip every network call.
+    #[arg(long, global = true)]
+    pub offline: bool,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Command {
+    /// Scaffold a day: files, input, prompt, mentor brief.
+    New {
+        day: Day,
+        /// Skip the LLM mentor briefing.
+        #[arg(long)]
+        no_ai: bool,
+    },
+    /// Run the day's solution.
+    Run { day: Day },
+    /// Run the day's tests.
+    Test { day: Day },
+    /// Open a REPL for the day.
+    Repl { day: Day },
+    /// Submit an answer to Advent of Code.
+    Submit {
+        day: Day,
+        part: Part,
+        answer: String,
+    },
+    /// Re-run the mentor briefing for an existing prompt.
+    Mentor {
+        day: Day,
+        /// Also review the day's current solution.
+        #[arg(long)]
+        review: bool,
+    },
+    /// Regenerate the generated project files from what is on disk.
+    Sync,
 }
 
 #[cfg(test)]
