@@ -14,12 +14,12 @@ fn run() -> Result<(), AppError> {
     let cfg = Config::resolve(&cli.global, &cwd, &|k| std::env::var(k).ok())?;
     match cli.command {
         Command::New { day, no_ai } => cmd::new::run(&cfg, day, no_ai),
+        Command::Mentor { day, review } => cmd::mentor::run(&cfg, day, review),
+        Command::Sync => cmd::sync::run(&cfg),
         Command::Run { .. }
         | Command::Test { .. }
         | Command::Repl { .. }
-        | Command::Submit { .. }
-        | Command::Mentor { .. }
-        | Command::Sync => Ok(()),
+        | Command::Submit { .. } => Ok(()),
     }
 }
 

@@ -132,3 +132,9 @@ pub fn aoc_cmd(root: &std::path::Path) -> assert_cmd::Command {
 pub fn read(root: &std::path::Path, relative: &str) -> String {
     std::fs::read_to_string(root.join(relative)).unwrap()
 }
+
+/// The next recorded request, or a failure after 5s instead of a hung test binary.
+pub fn next_request(rx: &Receiver<String>) -> String {
+    rx.recv_timeout(std::time::Duration::from_secs(5))
+        .expect("no request reached the stub within 5s")
+}
