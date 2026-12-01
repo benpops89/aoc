@@ -16,10 +16,10 @@ fn run() -> Result<(), AppError> {
         Command::New { day, no_ai } => cmd::new::run(&cfg, day, no_ai),
         Command::Mentor { day, review } => cmd::mentor::run(&cfg, day, review),
         Command::Sync => cmd::sync::run(&cfg),
-        Command::Run { .. }
-        | Command::Test { .. }
-        | Command::Repl { .. }
-        | Command::Submit { .. } => Ok(()),
+        Command::Run { day } => cmd::exec::run(&cfg, day),
+        Command::Test { day } => cmd::exec::test(&cfg, day),
+        Command::Repl { day } => cmd::exec::repl(&cfg, day),
+        Command::Submit { .. } => Ok(()),
     }
 }
 

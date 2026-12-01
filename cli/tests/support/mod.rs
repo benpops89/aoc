@@ -138,3 +138,44 @@ pub fn next_request(rx: &Receiver<String>) -> String {
     rx.recv_timeout(std::time::Duration::from_secs(5))
         .expect("no request reached the stub within 5s")
 }
+
+/// A fake `cabal`/`python` on PATH that records its argv and working directory.
+pub fn fake_program(root: &std::path::Path, name: &str, log: &std::path::Path) -> std::path::PathBuf {
+    fake_script(root, name, log, 0)
+}
+
+/// The same fake, exiting with `code`.
+pub fn fake_program_exiting(root: &std::path::Path, name: &str, code: i32) -> std::path::PathBuf {
+    fake_script(root, name, &root.join("calls.log"), code)
+}
+
+fn fake_script(
+    root: &std::path::Path,
+    name: &str,
+    log: &std::path::Path,
+    code: i32,
+) -> std::path::PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = root.join(".fakebin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let path = bin.join(name);
+    let script = format!(
+        "#!/bin/sh\nprintf '%s %s\\n' \"$(basename \"$0\")\" \"$*\" >> '{}'\nprintf '%s\\n' \"$(basename \"$(pwd)\")\" >> '{}'\nexit {}\n",
+        log.display(),
+        log.display(),
+        code
+    );
+    std::fs::write(&path, script).unwrap();
+    let mut perms = std::fs::metadata(&path).unwrap().permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&path, perms).unwrap();
+    path
+}
+
+/// An `aoc` command with `<root>/.fakebin` prepended to PATH.
+pub fn aoc_with_fake_path(root: &std::path::Path) -> assert_cmd::Command {
+    let mut cmd = aoc_cmd(root);
+    let path = std::env::var("PATH").unwrap_or_default();
+    cmd.env("PATH", format!("{}:{}", root.join(".fakebin").display(), path));
+    cmd
+}
