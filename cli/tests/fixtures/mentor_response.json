@@ -1,0 +1,1 @@
+{"id":"chatcmpl-1","object":"chat.completion","model":"deepseek-v4.1-flash","choices":[{"index":0,"finish_reason":"stop","message":{"role":"assistant","content":"# Objective\nCount things.\n\n## Constraints and traps\n- Grid constraints bite here.\n"}}],"usage":{"prompt_tokens":10,"completion_tokens":20,"total_tokens":30}}

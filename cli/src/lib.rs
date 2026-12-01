@@ -6,3 +6,4 @@ pub mod cabal;
 pub mod prompt;
 pub mod fetch;
 pub mod runner;
+pub mod mentor;

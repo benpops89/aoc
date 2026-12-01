@@ -57,3 +57,33 @@ fn read_request(stream: &mut TcpStream) -> String {
 pub fn http_ok(body: &str) -> String {
     format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
 }
+
+/// An opencode-go-style chat completion response carrying `content`.
+pub fn stub_llm(content: &str) -> (String, Receiver<String>) {
+    let body = format!(
+        r#"{{"choices":[{{"index":0,"message":{{"role":"assistant","content":{}}}}}]}}"#,
+        serde_json::to_string(content).unwrap()
+    );
+    stub_raw(&body)
+}
+
+fn stub_raw(body: &str) -> (String, Receiver<String>) {
+    let response: &'static str = Box::leak(
+        format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
+            .into_boxed_str(),
+    );
+    stub(response)
+}
+
+/// A `Config` rooted in a temp dir whose repo root is a fresh tempdir with a mise.toml.
+pub fn cfg_with_llm(base: &str, key: Option<String>) -> aoc::config::Config {
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("mise.toml"), "").unwrap();
+    let global = aoc::cli::Global { lang: None, year: Some(2026), offline: false };
+    let mut cfg =
+        aoc::config::Config::resolve(&global, root.path(), &|_k: &str| None).unwrap();
+    cfg.llm.base_url = base.to_string();
+    cfg.llm.api_key = key;
+    std::mem::forget(root);
+    cfg
+}
