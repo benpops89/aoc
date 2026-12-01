@@ -5,7 +5,7 @@ use aoc::fetch;
 
 #[test]
 fn input_sends_session_cookie_and_user_agent() {
-    let (base, rx) = support::stub("HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\na1\nb");
+    let (base, rx) = support::stub("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 4\r\n\r\na1\nb");
     let client = fetch::Client::new(base, Some("s3cr3t".into()), "my-agent");
     assert_eq!(client.input(2026, Day::new(1)).unwrap(), "a1\nb");
     let request = rx.recv().unwrap();
@@ -17,13 +17,13 @@ fn input_sends_session_cookie_and_user_agent() {
 
 #[test]
 fn not_unlocked_and_expired_session_are_specific() {
-    let (base, _rx) = support::stub("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+    let (base, _rx) = support::stub("HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
     let err = fetch::Client::new(base, Some("s".into()), "ua")
         .input(2026, Day::new(9))
         .unwrap_err();
     assert!(err.to_string().contains("not unlocked"));
 
-    let (base, _rx) = support::stub("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n");
+    let (base, _rx) = support::stub("HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
     let err = fetch::Client::new(base, Some("s".into()), "ua")
         .input(2026, Day::new(9))
         .unwrap_err();
@@ -33,7 +33,7 @@ fn not_unlocked_and_expired_session_are_specific() {
 
 #[test]
 fn submit_posts_level_and_trimmed_answer() {
-    let (base, rx) = support::stub("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+    let (base, rx) = support::stub("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok");
     fetch::Client::new(base, Some("s".into()), "ua")
         .submit(2026, Day::new(3), Part::One, "  42  ")
         .unwrap();

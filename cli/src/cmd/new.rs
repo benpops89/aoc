@@ -61,7 +61,7 @@ pub fn run(cfg: &Config, day: Day, no_ai: bool) -> Result<(), AppError> {
         }
     }
 
-    if !no_ai && !is_blank(&cfg.prompt_md(day)) {
+    if !cfg.offline && !no_ai && !is_blank(&cfg.prompt_md(day)) {
         let prompt_md = std::fs::read_to_string(cfg.prompt_md(day))
             .map_err(|e| AppError::io("cannot read prompt.md", e))?;
         match mentor::ask(cfg, &prompt_md, None) {

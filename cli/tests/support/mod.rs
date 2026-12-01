@@ -55,7 +55,7 @@ fn read_request(stream: &mut TcpStream) -> String {
 
 /// An HTTP response with the given raw body, so Content-Length is never wrong.
 pub fn http_ok(body: &str) -> String {
-    format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
+    format!("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
 }
 
 /// An opencode-go-style chat completion response carrying `content`.
@@ -69,7 +69,7 @@ pub fn stub_llm(content: &str) -> (String, Receiver<String>) {
 
 fn stub_raw(body: &str) -> (String, Receiver<String>) {
     let response: &'static str = Box::leak(
-        format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
+        format!("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
             .into_boxed_str(),
     );
     stub(response)
@@ -91,7 +91,7 @@ pub fn cfg_with_llm(base: &str, key: Option<String>) -> aoc::config::Config {
 /// A response whose Content-Length is derived from the body.
 pub fn body_response(body: &str) -> &'static str {
     Box::leak(
-        format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
+        format!("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
             .into_boxed_str(),
     )
 }

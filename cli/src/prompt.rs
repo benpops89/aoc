@@ -56,14 +56,29 @@ pub struct Verdict {
 /// Read AoC's answer page: what it decided, what it said, and any Part Two it unlocked.
 pub fn parse_verdict(html: &str) -> Verdict {
     let document = Html::parse_document(html);
-    let paragraphs = Selector::parse("main > p").expect("valid selector");
-    let message = document
-        .select(&paragraphs)
-        .map(|paragraph| collapse(&paragraph.text().collect::<String>()))
-        .filter(|text| !text.is_empty())
+    let main_text = document
+        .select(&Selector::parse("main").expect("valid selector"))
+        .map(|main| collapse(&main.text().collect::<String>()))
         .collect::<Vec<_>>()
         .join(" ");
-    let lower = message.to_lowercase();
+    let paragraphs = |selector: &str| {
+        document
+            .select(&Selector::parse(selector).expect("valid selector"))
+            .map(|paragraph| collapse(&paragraph.text().collect::<String>()))
+            .filter(|text| !text.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    // AoC's verdict paragraphs are direct children of <main>; fall back to any paragraph,
+    // then to the whole page text, so a markup change cannot silently break submission.
+    let mut message = paragraphs("main > p");
+    if message.is_empty() {
+        message = paragraphs("main p");
+    }
+    if message.is_empty() {
+        message = main_text.clone();
+    }
+    let lower = format!("{main_text} {message}").to_lowercase();
     let kind = if lower.contains("too recently") {
         VerdictKind::TooSoon
     } else if lower.contains("already solved") {
@@ -170,5 +185,18 @@ mod tests {
         let verdict = parse_verdict("<main><p>Something new happened.</p></main>");
         assert_eq!(verdict.kind, VerdictKind::Unknown);
         assert!(verdict.message.contains("Something new happened"));
+    }
+}
+
+#[cfg(test)]
+mod verdict_nesting_tests {
+    use super::*;
+
+    #[test]
+    fn verdict_nested_in_an_article_is_still_classified() {
+        let html = r#"<main><article class="day-desc"><p>That's not the right answer.</p></article></main>"#;
+        let verdict = parse_verdict(html);
+        assert_eq!(verdict.kind, VerdictKind::Wrong);
+        assert!(verdict.message.contains("not the right answer"));
     }
 }

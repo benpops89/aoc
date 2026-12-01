@@ -72,7 +72,7 @@ fn zero_byte_input_and_whitespace_sample_are_treated_as_missing() {
 
 #[test]
 fn unusable_day_exits_2_with_a_reason() {
-    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n");
+    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
     let repo = repo_with_mise();
     aoc_cmd(repo.path())
         .env("AOC_BASE_URL", base)
@@ -87,7 +87,7 @@ fn unusable_day_exits_2_with_a_reason() {
 
 #[test]
 fn already_fetched_day_survives_a_network_blip() {
-    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n");
+    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
     let repo = repo_with_mise();
     std::fs::create_dir_all(repo.path().join("inputs/2026/day03")).unwrap();
     std::fs::write(repo.path().join("inputs/2026/day03/input.txt"), "IN").unwrap();
@@ -115,4 +115,22 @@ fn mentor_failure_warns_but_succeeds() {
         .assert()
         .success()
         .stderr(predicate::str::contains("mentor"));
+}
+
+#[test]
+fn offline_new_never_calls_the_mentor() {
+    let repo = repo_with_mise();
+    std::fs::create_dir_all(repo.path().join("inputs/2026/day01")).unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day01/prompt.md"), "PUZZLE").unwrap();
+    let (base, rx) = stub(llm_body());
+    aoc_cmd(repo.path())
+        .env("AOC_LLM_API_KEY", "k")
+        .env("AOC_LLM_BASE_URL", base)
+        .args(["new", "1", "--offline"])
+        .assert()
+        .success();
+    assert!(
+        rx.recv_timeout(std::time::Duration::from_millis(500)).is_err(),
+        "an offline run must not call the mentor"
+    );
 }
