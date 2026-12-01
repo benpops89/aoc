@@ -87,3 +87,48 @@ pub fn cfg_with_llm(base: &str, key: Option<String>) -> aoc::config::Config {
     std::mem::forget(root);
     cfg
 }
+
+/// A response whose Content-Length is derived from the body.
+pub fn body_response(body: &str) -> &'static str {
+    Box::leak(
+        format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{}", body.len(), body)
+            .into_boxed_str(),
+    )
+}
+
+/// Serves `responses` in order, one per request, recording each request.
+pub fn stub_sequence(responses: &[&'static str]) -> (String, Receiver<String>) {
+    serve(responses.to_vec())
+}
+
+pub fn input_body() -> &'static str {
+    body_response("1\n2\n")
+}
+
+pub fn page_body() -> &'static str {
+    body_response(include_str!("../fixtures/day01.html"))
+}
+
+pub fn llm_body() -> &'static str {
+    body_response(
+        r##"{"choices":[{"index":0,"message":{"role":"assistant","content":"# Objective\nCount things.\n"}}]}"##,
+    )
+}
+
+/// A temp repo: a dir with an empty mise.toml and a .git marker, like a real checkout.
+pub fn repo_with_mise() -> tempfile::TempDir {
+    let repo = tempfile::tempdir().unwrap();
+    std::fs::write(repo.path().join("mise.toml"), "").unwrap();
+    std::fs::create_dir_all(repo.path().join(".git")).unwrap();
+    repo
+}
+
+pub fn aoc_cmd(root: &std::path::Path) -> assert_cmd::Command {
+    let mut cmd = assert_cmd::Command::cargo_bin("aoc").unwrap();
+    cmd.current_dir(root);
+    cmd
+}
+
+pub fn read(root: &std::path::Path, relative: &str) -> String {
+    std::fs::read_to_string(root.join(relative)).unwrap()
+}

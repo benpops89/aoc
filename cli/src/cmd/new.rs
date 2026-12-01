@@ -1,0 +1,107 @@
+use std::path::Path;
+
+use crate::cabal;
+use crate::cli::Day;
+use crate::config::Config;
+use crate::error::AppError;
+use crate::fetch;
+use crate::mentor;
+use crate::prompt;
+use crate::render::{self, Ctx};
+
+/// Scaffold the day, then fetch what AoC has. Scaffolding happens first, so a network
+/// failure never leaves a half-created day; the exit code reports whether the day is
+/// usable, not how much work was attempted.
+pub fn run(cfg: &Config, day: Day, no_ai: bool) -> Result<(), AppError> {
+    let ctx = Ctx { year: cfg.year, day };
+    let input_dir = cfg.input_dir(day);
+    std::fs::create_dir_all(&input_dir)
+        .map_err(|e| AppError::io(format!("cannot create {}", input_dir.display()), e))?;
+    let sample = cfg.sample_txt(day);
+    if is_blank(&sample) {
+        write(&sample, "")?;
+    }
+
+    let scaffold = render::scaffold(&cfg.root, &ctx)?;
+    let days = cabal::discover(&cfg.hs_dir())?;
+    cabal::write(&cfg.hs_dir(), &days)?;
+    println!(
+        "day {}: {} file(s) created, {} already there",
+        day.dd(),
+        scaffold.created.len(),
+        scaffold.skipped.len()
+    );
+
+    let mut failure: Option<AppError> = None;
+    if !cfg.offline {
+        let client = fetch::Client::new(
+            cfg.aoc_base.clone(),
+            cfg.session.clone(),
+            cfg.user_agent.clone(),
+        );
+        if is_blank(&cfg.input_txt(day)) {
+            match client.input(cfg.year, day) {
+                Ok(text) => write(&cfg.input_txt(day), &text)?,
+                Err(err) => failure = Some(err),
+            }
+        }
+        if failure.is_none() {
+            match client.page(cfg.year, day) {
+                Ok(html) => {
+                    write(&cfg.prompt_md(day), &prompt::to_prompt_md(&html))?;
+                    if is_blank(&sample) {
+                        if let Some(block) = prompt::first_code_block(&html) {
+                            write(&sample, &block)?;
+                            println!("sample.txt auto-extracted from the puzzle — check it");
+                        }
+                    }
+                }
+                Err(err) => failure = Some(err),
+            }
+        }
+    }
+
+    if !no_ai && !is_blank(&cfg.prompt_md(day)) {
+        let prompt_md = std::fs::read_to_string(cfg.prompt_md(day))
+            .map_err(|e| AppError::io("cannot read prompt.md", e))?;
+        match mentor::ask(cfg, &prompt_md, None) {
+            Ok(Some(body)) => {
+                let now = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+                let md = mentor::with_header(cfg.year, day, cfg.lang, &cfg.llm.model, &now, &body);
+                let path = cfg.mentor_md(day);
+                write(&path, &md)?;
+                println!("mentor: {}", path.display());
+            }
+            Ok(None) => {}
+            Err(err) => eprintln!("aoc: mentor failed — {err}"),
+        }
+    }
+
+    if !cfg.offline {
+        let unusable = is_blank(&cfg.input_txt(day)) || is_blank(&cfg.prompt_md(day));
+        if unusable {
+            return Err(failure.unwrap_or_else(|| {
+                AppError::network(format!(
+                    "day {} is not usable — no input.txt or prompt.md",
+                    day.n()
+                ))
+            }));
+        }
+        if let Some(err) = failure {
+            eprintln!("aoc: warning: {err} (day {} already has its files)", day.n());
+        }
+    }
+    Ok(())
+}
+
+/// Missing, empty, or only whitespace.
+fn is_blank(path: &Path) -> bool {
+    std::fs::read_to_string(path)
+        .map(|text| text.trim().is_empty())
+        .unwrap_or(true)
+}
+
+fn write(path: &Path, content: &str) -> Result<(), AppError> {
+    std::fs::write(path, content)
+        .map_err(|e| AppError::io(format!("cannot write {}", path.display()), e))
+}

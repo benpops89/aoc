@@ -1,0 +1,118 @@
+mod support;
+
+use predicates::prelude::*;
+use support::*;
+
+#[test]
+fn offline_new_scaffolds_and_writes_no_inputs() {
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
+    assert!(repo.path().join("python/day01.py").exists());
+    assert!(repo.path().join("haskell/aoc-haskell.cabal").exists());
+    assert!(!repo.path().join("inputs/2026/day01/input.txt").exists());
+    assert!(repo.path().join("inputs/2026/day01/sample.txt").exists());
+}
+
+#[test]
+fn new_fetches_input_prompt_and_sample() {
+    let (base, _rx) = stub_sequence(&[input_body(), page_body(), llm_body()]);
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base.clone())
+        .env("AOC_LLM_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .env("AOC_LLM_API_KEY", "k")
+        .args(["new", "1"])
+        .assert()
+        .success();
+    assert_eq!(read(repo.path(), "inputs/2026/day01/input.txt"), "1\n2\n");
+    assert!(read(repo.path(), "inputs/2026/day01/prompt.md").contains("--- Day 1"));
+    assert_eq!(read(repo.path(), "inputs/2026/day01/sample.txt"), "1\n2\n");
+    assert!(read(repo.path(), "inputs/2026/day01/mentor.md").contains("# Day 01 mentor"));
+}
+
+#[test]
+fn new_keeps_existing_sample_and_input() {
+    let repo = repo_with_mise();
+    std::fs::create_dir_all(repo.path().join("inputs/2026/day01")).unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day01/input.txt"), "MINE").unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day01/sample.txt"), "SAMPLE").unwrap();
+    let (base, _rx) = stub_sequence(&[page_body(), llm_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .env("AOC_LLM_API_KEY", "k")
+        .args(["new", "1"])
+        .assert()
+        .success();
+    assert_eq!(read(repo.path(), "inputs/2026/day01/input.txt"), "MINE");
+    assert_eq!(read(repo.path(), "inputs/2026/day01/sample.txt"), "SAMPLE");
+}
+
+#[test]
+fn zero_byte_input_and_whitespace_sample_are_treated_as_missing() {
+    let repo = repo_with_mise();
+    std::fs::create_dir_all(repo.path().join("inputs/2026/day01")).unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day01/input.txt"), "").unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day01/sample.txt"), "\n  \n").unwrap();
+    let (base, _rx) = stub_sequence(&[input_body(), page_body(), llm_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .env("AOC_LLM_API_KEY", "k")
+        .args(["new", "1"])
+        .assert()
+        .success();
+    assert_eq!(read(repo.path(), "inputs/2026/day01/input.txt"), "1\n2\n");
+    assert_eq!(read(repo.path(), "inputs/2026/day01/sample.txt"), "1\n2\n");
+}
+
+#[test]
+fn unusable_day_exits_2_with_a_reason() {
+    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n");
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .args(["new", "3", "--no-ai"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("AOC_SESSION"));
+    assert!(repo.path().join("python/day03.py").exists());
+}
+
+#[test]
+fn already_fetched_day_survives_a_network_blip() {
+    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n");
+    let repo = repo_with_mise();
+    std::fs::create_dir_all(repo.path().join("inputs/2026/day03")).unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day03/input.txt"), "IN").unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day03/prompt.md"), "PROMPT").unwrap();
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .args(["new", "3", "--no-ai"])
+        .assert()
+        .success();
+}
+
+#[test]
+fn mentor_failure_warns_but_succeeds() {
+    let repo = repo_with_mise();
+    let (base, _rx) = stub_sequence(&[input_body(), page_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .env("AOC_LLM_API_KEY", "k")
+        .env("AOC_LLM_BASE_URL", "http://127.0.0.1:1")
+        .args(["new", "1"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("mentor"));
+}
