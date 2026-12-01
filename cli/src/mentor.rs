@@ -27,7 +27,9 @@ pub fn request_body(
     let mut system = String::from(skill());
     system.push_str("\n\nTarget language: ");
     system.push_str(language_directive(lang));
-    system.push_str(".\n");
+    system.push_str(
+        ". Read that language's subsection of \"Per-language guidance\" and ignore the other one.\n",
+    );
     if review.is_some() {
         system.push_str(
             "\nThe user message includes the current solution. Review it instead of briefing.\n",

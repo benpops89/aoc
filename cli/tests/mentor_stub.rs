@@ -45,3 +45,12 @@ fn header_names_day_language_and_model() {
     assert!(out.starts_with("# Day 02 mentor"));
     assert!(out.contains("Python") && out.contains("glm-5.3-flash") && out.ends_with("BODY"));
 }
+
+#[test]
+fn system_prompt_points_at_the_per_language_section() {
+    let body = mentor::request_body("m", Lang::Py, "P", None);
+    let system = body["messages"][0]["content"].as_str().unwrap();
+    assert!(system.contains("Per-language guidance"));
+    assert!(system.contains("Target language: Python"));
+    assert!(system.contains("### Python") && system.contains("### Haskell"));
+}
