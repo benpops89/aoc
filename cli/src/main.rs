@@ -19,7 +19,7 @@ fn run() -> Result<(), AppError> {
         Command::Run { day } => cmd::exec::run(&cfg, day),
         Command::Test { day } => cmd::exec::test(&cfg, day),
         Command::Repl { day } => cmd::exec::repl(&cfg, day),
-        Command::Submit { .. } => Ok(()),
+        Command::Submit { day, part, answer } => cmd::submit::run(&cfg, day, part, &answer),
     }
 }
 
