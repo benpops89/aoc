@@ -1,0 +1,9 @@
+inputs/
+.env
+cli/target/
+python/.venv/
+__pycache__/
+*.hi
+*.o
+dist-newstyle/
+result

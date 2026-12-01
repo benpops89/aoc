@@ -1,0 +1,23 @@
+[tools]
+rust = "stable"
+python = "3.13"
+"asdf:mise-plugins/mise-ghcup" = "9.10.3"
+cabal = "3.18"
+
+[settings]
+auto_install = false
+
+[env]
+_.file = ".env"
+_.path = ["cli/target/release"]
+AOC_LANG = "hs"
+AOC_USER_AGENT = "github.com/ben/aoc (advent of code runner)"
+AOC_LLM_MODEL = "deepseek-v4.1-flash"
+AOC_LLM_BASE_URL = "https://opencode.ai/inference/go/openai/v1"
+_.python.venv = { path = "python/.venv", create = true }
+
+[tasks.build-cli]
+run = "cargo build --release --manifest-path cli/Cargo.toml"
+
+[tasks.test-cli]
+run = "cargo test --manifest-path cli/Cargo.toml"
