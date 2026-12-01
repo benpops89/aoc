@@ -31,6 +31,74 @@ pub fn first_code_block(html: &str) -> Option<String> {
     if text.trim().is_empty() { None } else { Some(text) }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VerdictKind {
+    Correct,
+    AlreadySolved,
+    Wrong,
+    TooLow,
+    TooHigh,
+    TooSoon,
+    Unknown,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Verdict {
+    pub kind: VerdictKind,
+    /// AoC's own words about the answer, whitespace collapsed.
+    pub message: String,
+    /// The wait AoC names, e.g. `2s`, when it says the answer came too soon.
+    pub wait: Option<String>,
+    /// The Part Two article, when this response unlocked it.
+    pub part_two: Option<String>,
+}
+
+/// Read AoC's answer page: what it decided, what it said, and any Part Two it unlocked.
+pub fn parse_verdict(html: &str) -> Verdict {
+    let document = Html::parse_document(html);
+    let paragraphs = Selector::parse("main > p").expect("valid selector");
+    let message = document
+        .select(&paragraphs)
+        .map(|paragraph| collapse(&paragraph.text().collect::<String>()))
+        .filter(|text| !text.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let lower = message.to_lowercase();
+    let kind = if lower.contains("too recently") {
+        VerdictKind::TooSoon
+    } else if lower.contains("already solved") {
+        VerdictKind::AlreadySolved
+    } else if lower.contains("too low") {
+        VerdictKind::TooLow
+    } else if lower.contains("too high") {
+        VerdictKind::TooHigh
+    } else if lower.contains("not the right answer") {
+        VerdictKind::Wrong
+    } else if lower.contains("right answer") {
+        VerdictKind::Correct
+    } else {
+        VerdictKind::Unknown
+    };
+    Verdict {
+        wait: (kind == VerdictKind::TooSoon).then(|| wait_text(&message)).flatten(),
+        part_two: to_markdown_parts(html).first().cloned(),
+        message,
+        kind,
+    }
+}
+
+fn collapse(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `you have 2s left to wait` -> `2s`.
+fn wait_text(message: &str) -> Option<String> {
+    let start = message.find("you have ")? + "you have ".len();
+    let rest = &message[start..];
+    let end = rest.find(' ')?;
+    Some(rest[..end].to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -53,5 +121,54 @@ mod tests {
     #[test]
     fn no_code_block_means_no_sample() {
         assert!(first_code_block(include_str!("../tests/fixtures/day05_nocode.html")).is_none());
+    }
+
+    #[test]
+    fn classifies_each_aoc_verdict() {
+        let cases = [
+            ("answer_correct.html", VerdictKind::Correct),
+            ("answer_wrong.html", VerdictKind::Wrong),
+            ("answer_too_low.html", VerdictKind::TooLow),
+            ("answer_too_soon.html", VerdictKind::TooSoon),
+            ("answer_already_solved.html", VerdictKind::AlreadySolved),
+        ];
+        for (file, kind) in cases {
+            let html = match file {
+                "answer_correct.html" => include_str!("../tests/fixtures/answer_correct.html"),
+                "answer_wrong.html" => include_str!("../tests/fixtures/answer_wrong.html"),
+                "answer_too_low.html" => include_str!("../tests/fixtures/answer_too_low.html"),
+                "answer_too_soon.html" => include_str!("../tests/fixtures/answer_too_soon.html"),
+                _ => include_str!("../tests/fixtures/answer_already_solved.html"),
+            };
+            let verdict = parse_verdict(html);
+            assert_eq!(verdict.kind, kind, "{file}");
+            assert!(!verdict.message.is_empty(), "{file}");
+        }
+    }
+
+    #[test]
+    fn correct_part_one_also_yields_part_two() {
+        let verdict = parse_verdict(include_str!("../tests/fixtures/answer_correct.html"));
+        assert!(verdict.part_two.unwrap().contains("Part Two"));
+    }
+
+    #[test]
+    fn correct_day25_has_no_part_two() {
+        let verdict = parse_verdict(include_str!("../tests/fixtures/answer_correct_day25.html"));
+        assert_eq!(verdict.kind, VerdictKind::Correct);
+        assert!(verdict.part_two.is_none());
+    }
+
+    #[test]
+    fn too_soon_carries_the_wait_text() {
+        let verdict = parse_verdict(include_str!("../tests/fixtures/answer_too_soon.html"));
+        assert_eq!(verdict.wait.as_deref(), Some("2s"));
+    }
+
+    #[test]
+    fn unrecognised_bodies_are_unknown_but_keep_their_text() {
+        let verdict = parse_verdict("<main><p>Something new happened.</p></main>");
+        assert_eq!(verdict.kind, VerdictKind::Unknown);
+        assert!(verdict.message.contains("Something new happened"));
     }
 }
