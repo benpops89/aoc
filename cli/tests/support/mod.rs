@@ -172,10 +172,13 @@ fn fake_script(
     path
 }
 
-/// An `aoc` command with `<root>/.fakebin` prepended to PATH.
-pub fn aoc_with_fake_path(root: &std::path::Path) -> assert_cmd::Command {
+/// An `aoc` command run in `root`, with the repo's `.fakebin` first on PATH.
+pub fn aoc_with_fake_path(root: &std::path::Path, repo_root: &std::path::Path) -> assert_cmd::Command {
     let mut cmd = aoc_cmd(root);
     let path = std::env::var("PATH").unwrap_or_default();
-    cmd.env("PATH", format!("{}:{}", root.join(".fakebin").display(), path));
+    cmd.env(
+        "PATH",
+        format!("{}:{}", repo_root.join(".fakebin").display(), path),
+    );
     cmd
 }
