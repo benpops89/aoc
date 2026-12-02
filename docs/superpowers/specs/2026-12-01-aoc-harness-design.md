@@ -1,10 +1,11 @@
 # AoC harness — design
 
-2026-12-01 · status: awaiting approval
+2026-12-01 · status: approved for the Rust CLI; amended same day to replace Haskell with
+Kotlin (see Amendment at the end)
 
 ## Intent and why
 
-One repo for Advent of Code, solved in Haskell and Python, with a single `aoc` command
+One repo for Advent of Code, solved in Kotlin and Python, with a single `aoc` command
 that does the boring parts of a day: create the files, fetch the input and the puzzle text,
 ask an LLM for a non-spoiling briefing, and run the tests and the solution.
 
@@ -15,7 +16,7 @@ enjoys owning this tool, which is why it is a Rust binary in this repo rather th
 script or an off-the-shelf fetcher.
 
 Scope of this document: the `aoc` CLI and the repo scaffolding it needs to run. Solving
-puzzles, and the algorithm helpers beyond a plain input loader, come later.
+puzzles, and the helpers beyond a plain input loader, come later.
 
 ## Goals
 
@@ -28,21 +29,21 @@ puzzles, and the algorithm helpers beyond a plain input loader, come later.
   words, and on a correct Part 1 answer appends Part 2 to `prompt.md` immediately.
 - `aoc mentor <day>` writes `mentor.md`: constraints, edge cases, signposts, and never
   solution code.
-- Every toolchain (Rust, GHC, Cabal, Python) is pinned in `mise.toml`, and the built
-  binary is on `PATH` inside the repo, so `aoc` works in any subdirectory.
-- The CLI's own behaviour is testable with no network.
-- Changing a template or the Cabal-file logic takes one `mise run build-cli`.
+- Every toolchain (Rust, JVM, Gradle, Kotlin, Python) is pinned in `mise.toml`, and the
+  built binary is on `PATH` inside the repo, so `aoc` works in any subdirectory.
+- The CLI's own behaviour is testable with no network and no JVM build.
+- Changing a template or the build-file logic takes one `mise run build-cli`.
 
 ## Non-goals
 
-- **Submitting via the browser.** Cut in favour of `aoc submit` (decided 2026-12-01).
+- **Submitting via the browser.** Cut in favour of `aoc submit`.
 - Local cooldown bookkeeping. AoC's own message is surfaced verbatim; no timer, no cache.
 - Leaderboard, stats, or private-leaderboard fetching.
-- Fetching days in bulk, or any daemon/background process.
+- Fetching days in bulk, or any daemon/background process of our own.
 - Submission retries or answer editing after rejection.
 - Windows. Linux and macOS only.
-- A Python packaging story beyond `pyproject.toml` + `pytest`, and any Haskell helper
-  beyond the input loader. Grid/graph helpers get added the day they are first needed.
+- A Python packaging story beyond `pyproject.toml` + `pytest`, and any Kotlin helper beyond
+  the input loader. Grid/graph helpers get added the day they are first needed.
 - Puzzle solutions, templates' content quality, and the algorithm design of any day.
 
 ## Anti-goals
@@ -51,9 +52,9 @@ These make the work a failure even if everything runs:
 
 - The mentor leaking a working solution, or full algorithm bodies.
 - Text surgery on generated files. If the CLI owns a file, it regenerates it wholesale.
-- Tests that need the network, a real session cookie, or an installed GHC.
+- Tests that need the network, a real session cookie, or a JVM.
 - A harness usable only from inside a `mise` shell, with no clear error anywhere else.
-- Output that hides the child process: no capturing `cabal`'s output and reprinting a
+- Output that hides the child process: no capturing Gradle's output and reprinting a
   summary.
 
 ## Constraints
@@ -66,12 +67,12 @@ These make the work a failure even if everything runs:
 - The LLM endpoint is opencode-go: OpenAI-compatible chat completions at
   `https://opencode.ai/inference/go/openai/v1/chat/completions`, bearer auth, and it
   **rejects requests without an `x-opencode-session` header** with HTTP 400
-  (`MissingSessionID`). The value is a routing hint, not a server-side session: probed on
-  2026-12-01 with three arbitrary values (a random hex string, a repo-ish tag, and `1`),
-  all accepted. No session creation or handshake is needed.
-- `cabal test <name>` only works for a named `test-suite` component, never for an
-  executable, which is why each day gets its own test-suite and the solution logic lives
-  in a library module.
+  (`MissingSessionID`). The value is a routing hint, not a server-side session: probed
+  with three arbitrary values (a random hex string, a repo-ish tag, and `1`), all accepted.
+  No session creation or handshake is needed.
+- Gradle has no REPL, so the Kotlin `repl` is `kotlinc -i` against the compiled classes.
+- The first Gradle build in a fresh checkout downloads the Kotlin plugin and JUnit from
+  Maven Central; after that the build is offline and the daemon makes a run take ~1s.
 - Repo root is discovered by walking up from the working directory to the first directory
   containing `mise.toml`.
 
@@ -90,6 +91,16 @@ These make the work a failure even if everything runs:
 Chosen: 1. The harness is the project the author wants to own; the one extra evening is
 the price of not maintaining a script and then rewriting it.
 
+For the Kotlin side (amendment), two ways were considered:
+
+1. **Gradle with a generated `build.gradle.kts` (chosen).** `aoc` scans the day sources and
+   emits one `JavaExec` task per day, so `aoc run 1` is `gradle -q runDay01` and
+   `aoc test 1` is `gradle test --tests Day01Test`. Keeps "the CLI owns its generated build
+   file", gives real per-day tests, and edits do not recompile the world. Costs a Maven
+   download on first build and the daemon's startup on each command.
+2. **Plain `kotlinc` per day.** No downloads, no daemon, but a 6–10s compile per run and a
+   hand-rolled JUnit console launcher.
+
 ## Design
 
 ### Repository layout
@@ -99,16 +110,15 @@ aoc/
 ├── mise.toml                 # tools, env, PATH, tasks
 ├── .env                      # AOC_SESSION, AOC_LLM_API_KEY (gitignored)
 ├── .env.example              # documented keys, no values
-├── .gitignore                # inputs/, .env, target/, .venv/, *.hi, *.o
+├── .gitignore                # inputs/, .env, cli/target/, .gradle/, build/
 ├── README.md                 # the daily loop, three commands
 ├── SKILL.md                  # mentor instructions, embedded in the binary
 ├── docs/superpowers/specs/   # this document
 ├── cli/
 │   ├── Cargo.toml
 │   ├── templates/
-│   │   ├── Solution.hs.tpl   # src/Day<dd>/Solution.hs
-│   │   ├── DaySpec.hs.tpl    # test/Day<dd>Spec.hs
-│   │   ├── Day.hs.tpl        # app/Day<dd>.hs
+│   │   ├── Day.kt.tpl        # kotlin/src/main/kotlin/Day<dd>.kt
+│   │   ├── DayTest.kt.tpl    # kotlin/src/test/kotlin/Day<dd>Test.kt
 │   │   ├── day.py.tpl        # python/day<dd>.py
 │   │   └── test_day.py.tpl   # python/test_day<dd>.py
 │   └── src/
@@ -116,19 +126,20 @@ aoc/
 │       ├── cli.rs            # clap definitions and value parsing
 │       ├── config.rs         # repo root, .env, language, year, paths
 │       ├── render.rs         # template embedding and placeholder interpolation
-│       ├── cabal.rs          # deterministic aoc-haskell.cabal generation
+│       ├── gradle.rs         # deterministic build.gradle.kts generation
 │       ├── fetch.rs          # input, puzzle page, answer submission
-│       ├── prompt.rs         # HTML -> Markdown extraction
+│       ├── prompt.rs         # HTML -> Markdown, verdict parsing
 │       ├── mentor.rs         # opencode-go client
-│       └── runner.rs         # run/test/repl subprocesses
+│       ├── runner.rs         # run/test/repl subprocesses
+│       └── cmd/              # one file per subcommand
 ├── inputs/                   # gitignored
 │   └── <year>/day<dd>/{input.txt,sample.txt,prompt.md,mentor.md}
-├── haskell/
-│   ├── aoc-haskell.cabal     # generated by the CLI
-│   ├── src/Utils.hs          # hand-written, library component
-│   ├── src/Day<dd>/Solution.hs
-│   ├── app/Day<dd>.hs
-│   └── test/Day<dd>Spec.hs
+├── kotlin/
+│   ├── build.gradle.kts      # generated by the CLI
+│   ├── settings.gradle.kts   # generated by the CLI
+│   ├── src/main/kotlin/Utils.kt
+│   ├── src/main/kotlin/Day<dd>.kt
+│   └── src/test/kotlin/Day<dd>Test.kt
 └── python/
     ├── pyproject.toml        # pytest config, no packaging
     ├── utils.py              # hand-written input loader
@@ -136,24 +147,21 @@ aoc/
     └── test_day<dd>.py
 ```
 
-`SPEC.md` from the original sketch is dropped: this document is the source of truth, and
-README carries the daily loop.
-
 ### Commands
 
 Global flags usable before or after the subcommand: `--year/-y <YYYY>` (default: current
-local year, via `chrono`), `--lang/-l <hs|py>` (default: `AOC_LANG`, then `hs`), and
-`--offline` (skip every network call). Day argument accepts `1` and `01`, validates 1–25.
+local year), `--lang/-l <kt|py>` (default: `AOC_LANG`, then `kt`), and `--offline` (skip
+every network call). Day argument accepts `1` and `01`, validates 1–25.
 
 | Command | Behaviour |
 | --- | --- |
-| `aoc new <day> [--no-ai]` | Ensure `inputs/<year>/day<dd>/`, then render all five templates for both languages (skipping files that exist) and regenerate `haskell/aoc-haskell.cabal` — all before any network call, so scaffolding never depends on AoC being reachable. Then fetch `input.txt` if missing, refresh `prompt.md`, and fill `sample.txt` if it is missing or empty. Finally run the mentor unless `--no-ai`; mentor failure warns and does not fail the command. |
-| `aoc run <day>` | Haskell: `cabal run day<dd>` in `haskell/`. Python: `python day<dd>.py` in `python/`. |
-| `aoc test <day>` | Haskell: `cabal test day<dd>`. Python: `pytest test_day<dd>.py -v`. |
-| `aoc repl <day>` | Haskell: `cabal repl Day<dd>.Solution` (module-targeted repl). Python: `python -i day<dd>.py`. |
+| `aoc new <day> [--no-ai]` | Ensure `inputs/<year>/day<dd>/`, then render all four templates, skipping files that exist, and regenerate `kotlin/build.gradle.kts` — all before any network call. Then fetch `input.txt` if missing, refresh `prompt.md`, and fill `sample.txt` if it is missing or empty. Finally run the mentor unless `--no-ai` or `--offline`; mentor failure warns and does not fail the command. |
+| `aoc run <day>` | Kotlin: `gradle -q runDay<dd>` in `kotlin/`. Python: `python day<dd>.py` in `python/`. |
+| `aoc test <day>` | Kotlin: `gradle test --tests Day<dd>Test`. Python: `python -m pytest test_day<dd>.py -v`. |
+| `aoc repl <day>` | Kotlin: `kotlinc -i -cp build/classes/kotlin/main` (after `gradle compileKotlin`). Python: `python -i day<dd>.py`. |
 | `aoc submit <day> <part> <answer>` | POST the answer. Print AoC's verdict text. Correct Part 1 also appends Part 2 to `prompt.md` and hints `aoc mentor <day>`. No retries. |
 | `aoc mentor <day> [--review]` | Regenerate `mentor.md` from existing `prompt.md`. `--review` also includes the day's current solution file and asks for a style/complexity review. |
-| `aoc sync` | Regenerate `aoc-haskell.cabal` (and future generated files) from what is on disk. No network. |
+| `aoc sync` | Regenerate `build.gradle.kts` and `settings.gradle.kts` from what is on disk. No network. |
 
 Exit codes: `0` ok · `1` usage or local I/O · `2` network or AoC auth failure · `3` child
 process could not be spawned · `4` answer rejected · `5` answer submitted too soon. A child
@@ -161,13 +169,11 @@ that ran and failed propagates its own exit code.
 
 `new` reports readiness, not effort: a network failure prints its specific reason as a
 warning, and the command exits `2` only if the day is still unusable afterwards (no
-`input.txt` or no `prompt.md`). An expired session on day 3 therefore exits `2` with
-`prompt.md` missing, while a transient failure on an already-fetched day exits `0` with a
-warning. `--offline` skips network steps and always exits `0`.
+`input.txt` or no `prompt.md`). `--offline` skips network steps and always exits `0`.
 
 ### Language resolution and paths
 
-`--lang` > `AOC_LANG` > `hs`. Repo root found by walking up to `mise.toml`; all paths are
+`--lang` > `AOC_LANG` > `kt`. Repo root found by walking up to `mise.toml`; all paths are
 built from it, so every command works from any subdirectory. `.env` at the root is parsed
 as `KEY=VALUE` by the CLI itself (process environment wins), so `aoc` also works outside a
 `mise` shell once built; `AOC_SESSION` and `AOC_LLM_API_KEY` may come from either.
@@ -178,82 +184,98 @@ as `KEY=VALUE` by the CLI itself (process environment wins), so `aoc` also works
 /{year}/day/{day}/input` with `Cookie: session=…`. Puzzle page: `GET /{year}/day/{day}`,
 extract every `main article.day-desc` element with `scraper`, convert each to Markdown with
 `htmd`, and join in document order with blank lines. Part 2 appears in `prompt.md` the
-moment AoC serves it, so re-running `aoc new` or a correct `aoc submit` both refresh it.
-Failures are specific and actionable: missing cookie, expired session, day not unlocked,
-404.
+moment AoC serves it.
 
 `sample.txt` is filled from the first `<pre><code>` block of the puzzle page, and only when
-the file is missing or empty; it is never overwritten once it has content. This is a guess
-by construction — some days have several blocks, and a few have none — so `new` prints one
-line saying the sample was auto-extracted and may need correcting. Templates skip their
-sample-based test while `sample.txt` is empty rather than failing.
+the file is missing or empty; never overwritten once it has content. This is a guess by
+construction, so `new` prints one line saying the sample was auto-extracted. Templates skip
+their sample-based test while `sample.txt` is empty rather than failing.
+
+Failures are specific and actionable: missing cookie, expired session, day not unlocked,
+404.
 
 ### Answer parsing
 
 Submission response HTML is classified by matching AoC's own phrases, then split into
 verdict and detail. Handled cases: right answer, already solved, not the right answer,
-too low, too high (when AoC offers it), too soon with the wait time, and unrecognised
-(surfaced raw). Correct Part 1 additionally reuses the same HTML to extract the Part 2
-article. Fixture HTML for each case is checked in as test data.
+too low, too high (when AoC offers it), too soon with the wait time, and unrecognised.
+Correct Part 1 additionally reuses the same HTML to extract the Part 2 article. Fixture
+HTML for each case is checked in as test data.
 
-### Cabal generation
+### Gradle generation
 
-`aoc new` and `aoc sync` rewrite `haskell/aoc-haskell.cabal` from the contents of
-`haskell/app/Day*.hs`: a `library` exposing `Utils` and one `Day<dd>.Solution` per day, one
-`executable day<dd>` and one `test-suite day<dd>` per day, sorted by day, `GHC2021`, `-O2
--Wall`. `Day<dd>.Solution` is required to exist for a day to be emitted. Deleting a day's
-files removes its stanzas on the next sync. Hand edits to the file are lost by design; the
-header comment says so.
+`aoc new` and `aoc sync` rewrite `kotlin/build.gradle.kts` from the contents of
+`kotlin/src/main/kotlin/Day*.kt`: the Kotlin JVM plugin pinned to the mise Kotlin version,
+Maven Central, `kotlin("test")` for JUnit 5, `jvmToolchain(21)`, and one
+`JavaExec` task `runDay<dd>` per day whose `mainClass` is `Day<dd>Kt`. `settings.gradle.kts`
+names the project `aoc-kotlin`. Deleting a day's files removes its task on the next sync.
+Hand edits to either file are lost by design; the header comment says so.
 
 ### Templates
 
 Embedded with `include_str!` and interpolated on `{{YEAR}}`, `{{DAY}}` (unpadded),
 `{{DD}}` (zero-padded). Both languages are scaffolded regardless of `AOC_LANG`, so a day
-can be attacked in either. Each template is deliberately thin: parse, `part1`, `part2`,
-and a `main` that prints both, with the sample-based test wired up and one placeholder
-edge-case test.
+can be attacked in either. Each template is deliberately thin: parse, `part1`, `part2`, and
+a `main` that prints both, with the sample-based test wired up and one placeholder
+edge-case test. Tests in both languages skip while the sample is empty.
 
 ### Mentor
 
-One POST per invocation. System message: `SKILL.md` plus a language directive. User
-message: `prompt.md` (plus the solution file under `--review`). Model from `AOC_LLM_MODEL`
-(default `deepseek-v4.1-flash`), `max_tokens` 4000, and an `x-opencode-session` header with
-an opaque per-invocation value (`aoc-` + random hex); the server accepts anything
-non-empty, so there is no handshake to implement. `mentor.md` is written with a short header naming year, day,
-language, model, and timestamp. Missing key or HTTP failure: one-line warning, exit 0.
+One POST per invocation. System message: `SKILL.md` plus a language directive naming which
+subsection of the skill's per-language section applies. User message: `prompt.md` (plus the
+solution file under `--review`). Model from `AOC_LLM_MODEL` (default
+`deepseek-v4.1-flash`), `max_tokens` 4000, and an `x-opencode-session` header with an opaque
+per-invocation value. `mentor.md` is written with a short header naming year, day, language,
+model, and timestamp. Missing key or HTTP failure: one-line warning, exit 0.
+
+`SKILL.md` is language-agnostic; all language-specific advice lives in its
+`## Per-language guidance` section, one `### <Language>` subsection each. Adding a language
+means adding a subsection and a `Lang` variant, not rewriting the brief.
 
 ### mise
 
-`[tools]`: `rust = "stable"`, `python = "3.13"`, `ghc = "9.10"`, `cabal = "3.12"`.
-`[env]`: `_.file = ".env"`, `_.path = ["cli/target/release"]`, `AOC_LANG = "hs"`,
-`AOC_LLM_MODEL`, `AOC_LLM_BASE_URL`, `AOC_USER_AGENT`, and
-`_.python.venv = { path = "python/.venv", create = true }`. Tasks: `build-cli`
-(`cargo build --release --manifest-path cli/Cargo.toml`) and `test-cli`
-(`cargo test --manifest-path cli/Cargo.toml`). Rust is installed up front; GHC, Cabal, and
-Python are installed when first needed.
+`[tools]`: `rust = "stable"`, `python = "3.13"`, `java = "temurin-21"`, `gradle = "9.9"`,
+`kotlin = "2.4"` (the REPL and the plugin version string). `[env]`: `_.file = ".env"`,
+`_.path = ["cli/target/release"]`, `AOC_LANG = "kt"`, `AOC_LLM_MODEL`, `AOC_LLM_BASE_URL`,
+`AOC_USER_AGENT`, and `_.python.venv = { path = "python/.venv", create = true }`. Tasks:
+`build-cli`, `test-cli`. `auto_install` is off, so a missing tool errors with a clear
+message instead of a surprise download.
 
 ### Testing
 
-Unit tests for placeholder interpolation, Cabal generation (its structure, day ordering, and
-idempotency), `.env` parsing,
-language precedence, day-argument parsing, and every submission-verdict fixture.
-Integration tests drive the binary with `assert_cmd` in a temporary repo, always
-`--offline`, covering `new`, `sync`, and stanza removal. `run`/`test`/`repl` are covered by
-a fake `cabal`/`python` on `PATH` asserting argv, cwd, and exit-code propagation. Network
-paths and the real opencode-go call are exercised only manually, by the author, on a real
-day.
+Unit tests for placeholder interpolation, Gradle generation (structure, day ordering,
+idempotency), `.env` parsing, language precedence, day-argument parsing, and every
+submission-verdict fixture. Integration tests drive the binary with `assert_cmd` in a
+temporary repo, always `--offline`, covering `new`, `sync`, and stanza removal.
+`run`/`test`/`repl` are covered by fake `gradle`/`python` scripts on `PATH` asserting argv,
+cwd, and exit-code propagation. Network paths and the real opencode-go call are exercised
+only by the author, on a real day.
 
 ### Scaffolding this task also writes
 
-Only what the CLI needs to be real: `haskell/src/Utils.hs` and `python/utils.py` loaders
-that resolve `inputs/<year>/day<dd>/input.txt` from the repo root, `python/pyproject.toml`,
-`mise.toml`, `.gitignore`, `.env.example`, `README.md`, `SKILL.md`. Plus a populated,
-gitignored `.env` with the opencode-go key copied from the local pi config at install time.
+Only what the CLI needs to be real: `kotlin/src/main/kotlin/Utils.kt` and
+`python/utils.py` loaders that resolve `inputs/<year>/day<dd>/input.txt` from the repo root,
+`python/pyproject.toml`, `mise.toml`, `.gitignore`, `.env.example`, `README.md`,
+`SKILL.md`. Plus a populated, gitignored `.env`.
 
 ## What is left to the builder
 
-Exact crate choices and versions (`clap`, `chrono`, `ureq`, `scraper`, `htmd`, `anyhow`,
-plus `assert_cmd`/`tempfile`/`predicates` in dev), the wording of `SKILL.md` and of every
-error message, the template bodies' style, the shape of `Utils.hs`/`utils.py` beyond
-"reads the input for a given day", and whether the mentor prompt is one big string or a
-couple of constants.
+Exact crate choices and versions, the wording of `SKILL.md` and of every error message, the
+template bodies' style, the shape of `Utils.kt`/`utils.py` beyond "reads the input for a
+given day", and whether the mentor prompt is one big string or a couple of constants.
+
+## Amendment, 2026-12-01: Haskell → Kotlin
+
+Haskell was cut before any puzzle was solved: two toolchains (GHC, Cabal) plus a
+hand-maintained `.cabal` for a language the author is not fluent in is more friction than
+it removes, and the whole point is to be solving on the first evening. Kotlin keeps the
+"strict, compiled, one build file" shape with a single JVM toolchain and a generated
+`build.gradle.kts` instead of a generated `.cabal`.
+
+What changes: `Lang::Hs` → `Lang::Kt` and `--lang kt`; the `haskell/` tree, its templates,
+`Utils.hs`, `cabal.rs` and the `ghc`/`cabal` tools are deleted; `gradle.rs`, `Day.kt.tpl`,
+`DayTest.kt.tpl` and `Utils.kt` replace them; `aoc repl` uses `kotlinc -i` because Gradle
+has none; `SKILL.md` swaps `### Haskell` for `### Kotlin`.
+
+What does not change: everything in the JSON/HTML/HTTP layer, the exit-code contract, the
+scaffold-before-network ordering, the readiness rule, and the generated-file philosophy.
