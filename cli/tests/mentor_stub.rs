@@ -52,5 +52,5 @@ fn system_prompt_points_at_the_per_language_section() {
     let system = body["messages"][0]["content"].as_str().unwrap();
     assert!(system.contains("Per-language guidance"));
     assert!(system.contains("Target language: Python"));
-    assert!(system.contains("### Python") && system.contains("### Haskell"));
+    assert!(system.contains("### Python") && system.contains("### Kotlin"));
 }

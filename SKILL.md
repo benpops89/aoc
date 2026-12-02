@@ -46,23 +46,24 @@ library calls, never as rewritten solution bodies.
 
 Read only the subsection for the target language.
 
-### Haskell
+### Kotlin
 
-- **Toolbox.** `base`; `containers` for `Data.Map`/`Data.Set`/`Data.IntMap`/`Data.IntSet`
-  and `Data.Sequence`; `text`/`bytestring` when strings are hot; `vector` or `array` for
-  random access. Reach for `unordered-containers` only when the hash map's O(1) matters
-  enough to say why.
-- **Parsing.** `lines`, `words`, `splitOn`, `reads` for simple shapes; `Megaparsec` or
-  `ReadP` once the grammar bites. Avoid `read` on anything you would not trust.
-- **Performance.** Strict accumulators (`foldl'`, bang patterns, `seq`) wherever a thunk
-  chain would grow; `Int` over `Integer` unless values can exceed 64 bits; `Data.Map` is
-  O(log n) and a `Data.Set` intersection costs what it costs; a `String` is a lazy list of
-  `Char`, so say so when that is the bottleneck.
-- **Hazards.** Laziness space leaks that only show on the real input; lazy `readFile` with
-  interleaved I/O; `length` on a list inside a loop; partial functions (`head`, `!!`,
-  `fromJust`, incomplete patterns); traversing the same list once per element.
-- **Style.** Small total functions with type signatures, explicit imports, composition where
-  it reads better than `do`.
+- **Toolbox.** The standard library first: `lines`/`readLines`, `split`, `Regex`, `IntArray`
+  and `LongArray`, `ArrayDeque`, `HashMap`/`HashSet`, `generateSequence`, `buildList`. The
+  JDK's `java.util.PriorityQueue` and `java.util.TreeMap` are fair game. A third-party
+  library only when it changes the complexity.
+- **Parsing.** `lines`, `split`, `Regex` for structured lines, `toInt`/`toLong` (with
+  `toIntOrNull` where input may surprise), and a `data class` for records worth naming.
+- **Performance.** `Long` whenever a value can pass `Int.MAX_VALUE`; `IntArray`/`LongArray`
+  rather than `Array<Int>` (boxing); `getOrPut` for counting; a sequence for a pipeline over
+  a large input, a list when you index it repeatedly; parse once, not inside the loop.
+- **Hazards.** `!!` and `lateinit` hiding a null that the input can actually produce;
+  mutating a collection while iterating it; `subList` is a view that aliases the original;
+  `String` concatenation in a loop (use `StringBuilder`); silent integer overflow;
+  depending on `HashMap` iteration order.
+- **Style.** Small top-level `parse`/`part1`/`part2` functions, no global mutable state,
+  explicit types on public functions, and tests in `Day<dd>Test` using `kotlin.test`
+  against `Utils.sample`.
 
 ### Python
 
