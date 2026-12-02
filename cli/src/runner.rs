@@ -49,6 +49,25 @@ pub fn invocation(task: Task, lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day
     }
 }
 
+/// What `repl` runs, in order: Kotlin compiles first, then opens `kotlinc` on the classes.
+pub fn repl_invocations(lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day) -> Vec<Invocation> {
+    match lang {
+        Lang::Kt => vec![
+            invocation(Task::Repl, lang, kt_dir, py_dir, day),
+            Invocation {
+                program: "kotlinc".to_string(),
+                args: vec![
+                    "-i".to_string(),
+                    "-cp".to_string(),
+                    "build/classes/kotlin/main".to_string(),
+                ],
+                cwd: kt_dir.to_path_buf(),
+            },
+        ],
+        Lang::Py => vec![invocation(Task::Repl, lang, kt_dir, py_dir, day)],
+    }
+}
+
 /// Run it with inherited stdio and hand back its exit code. A child that could not
 /// start is an `AppError::Spawn` (exit 3); a child that failed keeps its own code.
 pub fn exec(invocation: &Invocation) -> Result<i32, AppError> {

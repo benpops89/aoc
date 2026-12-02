@@ -62,3 +62,18 @@ fn exec_reports_a_missing_program_as_3() {
     };
     assert_eq!(runner::exec(&invocation).unwrap_err().exit_code(), 3);
 }
+
+#[test]
+fn kotlin_repl_compiles_before_the_kotlinc_repl() {
+    let kt = PathBuf::from("/repo/kotlin");
+    let py = PathBuf::from("/repo/python");
+    let invocations = runner::repl_invocations(Lang::Kt, &kt, &py, Day::new(1));
+    assert_eq!(invocations.len(), 2);
+    assert_eq!(
+        (invocations[0].program.as_str(), invocations[0].args.clone()),
+        ("gradle", vec!["compileKotlin".to_string()])
+    );
+    assert_eq!(invocations[1].program, "kotlinc");
+    assert!(invocations[1].args.iter().any(|a| a.ends_with("build/classes/kotlin/main")));
+    assert_eq!(runner::repl_invocations(Lang::Py, &kt, &py, Day::new(1)).len(), 1);
+}
