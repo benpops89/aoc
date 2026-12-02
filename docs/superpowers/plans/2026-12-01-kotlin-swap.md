@@ -20,7 +20,7 @@
 - Exit codes unchanged: 0 ok · 1 usage/IO · 2 network/auth · 3 child not spawned · 4 rejected · 5 too soon · child failures propagate.
 - `inputs/`, `.env`, `cli/target/`, `kotlin/.gradle/`, `kotlin/build/`, `python/.venv/` are gitignored.
 - No test may touch the network, a real session cookie, or a real `gradle`/`kotlinc`/`python`.
-- Everything Haskell is deleted, not left dormant: `haskell/`, `cli/src/cabal.rs`, `cli/tests/cabal.rs`, the three `Day*.hs` templates, `SingleFile` equivalents, and the `### Haskell` section of `SKILL.md`.
+- Everything Haskell is deleted, not left dormant: `haskell/`, `cli/src/cabal.rs`, `cli/tests/cabal.rs`, the `Solution.hs.tpl`/`DaySpec.hs.tpl`/`Day.hs.tpl` templates, `kotlin`'s counterpart `Utils.hs`, and the `### Haskell` section of `SKILL.md`.
 
 ## Review Focus
 
