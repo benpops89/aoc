@@ -17,18 +17,14 @@ pub struct Scaffold {
 }
 
 /// Every file `aoc new` creates, as (template body, target path template).
-const TEMPLATES: [(&str, &str); 5] = [
+const TEMPLATES: [(&str, &str); 4] = [
     (
-        include_str!("../templates/Solution.hs.tpl"),
-        "haskell/src/Day{{DD}}/Solution.hs",
+        include_str!("../templates/Day.kt.tpl"),
+        "kotlin/src/main/kotlin/Day{{DD}}.kt",
     ),
     (
-        include_str!("../templates/DaySpec.hs.tpl"),
-        "haskell/test/Day{{DD}}Spec.hs",
-    ),
-    (
-        include_str!("../templates/Day.hs.tpl"),
-        "haskell/app/Day{{DD}}.hs",
+        include_str!("../templates/DayTest.kt.tpl"),
+        "kotlin/src/test/kotlin/Day{{DD}}Test.kt",
     ),
     (
         include_str!("../templates/day.py.tpl"),
