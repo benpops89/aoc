@@ -13,22 +13,22 @@ fn a_whole_day_works_from_a_nested_directory() {
         .args(["new", "1", "--offline"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("5 file(s) created"));
-    assert!(repo.path().join("haskell/src/Day01/Solution.hs").exists());
+        .stdout(predicate::str::contains("4 file(s) created"));
+    assert!(repo.path().join("kotlin/src/main/kotlin/Day01.kt").exists());
     assert!(repo.path().join("python/day01.py").exists());
 
     // 2. Regenerate the Cabal file from disk.
     aoc_cmd(repo.path()).arg("sync").assert().success();
-    assert!(read(repo.path(), "haskell/aoc-haskell.cabal").contains("executable day01"));
+    assert!(read(repo.path(), "kotlin/build.gradle.kts").contains("runDay01"));
 
-    // 3. Run the day through a fake cabal, still from python/.
+    // 3. Run the day through a fake gradle, still from python/.
     let log = repo.path().join("calls.log");
-    fake_program(repo.path(), "cabal", &log);
+    fake_program(repo.path(), "gradle", &log);
     aoc_with_fake_path(&repo.path().join("python"), repo.path())
         .args(["run", "1"])
         .assert()
         .success();
-    assert_eq!(read(repo.path(), "calls.log"), "cabal run day01\nhaskell\n");
+    assert_eq!(read(repo.path(), "calls.log"), "gradle -q runDay01\nkotlin\n");
 
     // 4. Re-running new keeps every user file.
     aoc_cmd(repo.path())

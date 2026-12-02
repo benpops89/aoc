@@ -1,17 +1,20 @@
-use crate::cli::Day;
+use crate::cli::{Day, Lang};
 use crate::config::Config;
 use crate::error::AppError;
 use crate::runner::{self, Task};
 
 pub fn run(cfg: &Config, day: Day) -> Result<(), AppError> {
+    ensure_source(cfg, day)?;
     execute(cfg, day, Task::Run)
 }
 
 pub fn test(cfg: &Config, day: Day) -> Result<(), AppError> {
+    ensure_source(cfg, day)?;
     execute(cfg, day, Task::Test)
 }
 
 pub fn repl(cfg: &Config, day: Day) -> Result<(), AppError> {
+    ensure_source(cfg, day)?;
     for invocation in runner::repl_invocations(cfg.lang, &cfg.kt_dir(), &cfg.py_dir(), day) {
         let code = runner::exec(&invocation)?;
         if code != 0 {
@@ -19,6 +22,26 @@ pub fn repl(cfg: &Config, day: Day) -> Result<(), AppError> {
         }
     }
     Ok(())
+}
+
+/// The guard: never spawn a build tool for a day that has no source file.
+fn ensure_source(cfg: &Config, day: Day) -> Result<(), AppError> {
+    let path = match cfg.lang {
+        Lang::Kt => cfg
+            .kt_dir()
+            .join("src/main/kotlin")
+            .join(format!("Day{}.kt", day.dd())),
+        Lang::Py => cfg.py_dir().join(format!("day{}.py", day.dd())),
+    };
+    if path.is_file() {
+        Ok(())
+    } else {
+        Err(AppError::usage(format!(
+            "no {} — run `aoc new {}` first",
+            path.file_name().unwrap_or_default().to_string_lossy(),
+            day.n()
+        )))
+    }
 }
 
 /// Stream the child's output and keep its exit code.

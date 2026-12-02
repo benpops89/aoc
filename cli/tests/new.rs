@@ -7,8 +7,9 @@ use support::*;
 fn offline_new_scaffolds_and_writes_no_inputs() {
     let repo = repo_with_mise();
     aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
-    assert!(repo.path().join("python/day01.py").exists());
-    assert!(repo.path().join("haskell/aoc-haskell.cabal").exists());
+    assert!(repo.path().join("kotlin/src/main/kotlin/Day01.kt").exists());
+    assert!(repo.path().join("kotlin/build.gradle.kts").exists());
+    assert!(!repo.path().join("haskell").exists());
     assert!(!repo.path().join("inputs/2026/day01/input.txt").exists());
     assert!(repo.path().join("inputs/2026/day01/sample.txt").exists());
 }

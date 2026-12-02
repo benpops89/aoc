@@ -4,13 +4,13 @@ use predicates::prelude::*;
 use support::*;
 
 #[test]
-fn sync_regenerates_the_cabal_file_from_disk() {
+fn sync_regenerates_the_gradle_file_from_disk() {
     let repo = repo_with_mise();
     aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
-    assert!(read(repo.path(), "haskell/aoc-haskell.cabal").contains("executable day01"));
-    std::fs::remove_dir_all(repo.path().join("haskell/app")).unwrap();
+    assert!(read(repo.path(), "kotlin/build.gradle.kts").contains("runDay01"));
+    std::fs::remove_file(repo.path().join("kotlin/src/main/kotlin/Day01.kt")).unwrap();
     aoc_cmd(repo.path()).arg("sync").assert().success();
-    assert!(!read(repo.path(), "haskell/aoc-haskell.cabal").contains("day01"));
+    assert!(!read(repo.path(), "kotlin/build.gradle.kts").contains("runDay01"));
 }
 
 #[test]
