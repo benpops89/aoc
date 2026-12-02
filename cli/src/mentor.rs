@@ -11,7 +11,7 @@ pub fn skill() -> &'static str {
 
 pub fn language_directive(lang: Lang) -> &'static str {
     match lang {
-        Lang::Hs => "Haskell",
+        Lang::Kt => "Kotlin",
         Lang::Py => "Python",
     }
 }

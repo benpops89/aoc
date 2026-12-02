@@ -17,7 +17,7 @@ pub fn repl(cfg: &Config, day: Day) -> Result<(), AppError> {
 
 /// Stream the child's output and keep its exit code.
 fn execute(cfg: &Config, day: Day, task: Task) -> Result<(), AppError> {
-    let invocation = runner::invocation(task, cfg.lang, &cfg.hs_dir(), &cfg.py_dir(), day);
+    let invocation = runner::invocation(task, cfg.lang, &cfg.kt_dir(), &cfg.py_dir(), day);
     let code = runner::exec(&invocation)?;
     if code == 0 { Ok(()) } else { Err(AppError::child(code)) }
 }

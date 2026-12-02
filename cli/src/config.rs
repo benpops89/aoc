@@ -38,10 +38,10 @@ pub fn parse_dotenv(text: &str) -> Vec<(String, String)> {
     entries
 }
 
-/// `--lang` wins, then `AOC_LANG`, then Haskell. Unparsable values fall through.
+/// `--lang` wins, then `AOC_LANG`, then Kotlin. Unparsable values fall through.
 pub fn resolve_lang(flag: Option<Lang>, get: &dyn Fn(&str) -> Option<String>) -> Lang {
     flag.or_else(|| get("AOC_LANG").and_then(|v| v.parse().ok()))
-        .unwrap_or(Lang::Hs)
+        .unwrap_or(Lang::Kt)
 }
 
 /// The nearest ancestor of `start` that holds a `mise.toml`.
@@ -143,8 +143,8 @@ impl Config {
         self.input_dir(day).join("mentor.md")
     }
 
-    pub fn hs_dir(&self) -> PathBuf {
-        self.root.join("haskell")
+    pub fn kt_dir(&self) -> PathBuf {
+        self.root.join("kotlin")
     }
 
     pub fn py_dir(&self) -> PathBuf {
@@ -159,10 +159,11 @@ mod tests {
     #[test]
     fn language_precedence_is_flag_then_env_then_default() {
         let env = |k: &str| (k == "AOC_LANG").then(|| "py".to_string());
-        assert_eq!(resolve_lang(Some(Lang::Hs), &env), Lang::Hs);
+        assert_eq!(resolve_lang(Some(Lang::Kt), &env), Lang::Kt);
         assert_eq!(resolve_lang(None, &env), Lang::Py);
-        assert_eq!(resolve_lang(None, &|_: &str| None), Lang::Hs);
-        assert_eq!(resolve_lang(None, &|_: &str| Some("garbage".into())), Lang::Hs);
+        assert_eq!(resolve_lang(None, &|_: &str| None), Lang::Kt);
+        assert_eq!(resolve_lang(None, &|_: &str| Some("kt".into())), Lang::Kt);
+        assert_eq!(resolve_lang(None, &|_: &str| Some("garbage".into())), Lang::Kt);
     }
 
     #[test]

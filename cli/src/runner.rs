@@ -18,17 +18,17 @@ pub struct Invocation {
     pub cwd: PathBuf,
 }
 
-/// The command table: `cabal run|test|repl` in `haskell/`, `python`/`pytest` in `python/`.
-pub fn invocation(task: Task, lang: Lang, hs_dir: &Path, py_dir: &Path, day: Day) -> Invocation {
+/// The command table: Gradle in `kotlin/`, `python`/`pytest` in `python/`.
+pub fn invocation(task: Task, lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day) -> Invocation {
     let dd = day.dd();
     let (program, args, cwd) = match (lang, task) {
-        (Lang::Hs, Task::Run) => ("cabal", vec!["run".to_string(), format!("day{dd}")], hs_dir),
-        (Lang::Hs, Task::Test) => ("cabal", vec!["test".to_string(), format!("day{dd}")], hs_dir),
-        (Lang::Hs, Task::Repl) => (
-            "cabal",
-            vec!["repl".to_string(), format!("Day{dd}.Solution")],
-            hs_dir,
+        (Lang::Kt, Task::Run) => ("gradle", vec!["-q".to_string(), format!("runDay{dd}")], kt_dir),
+        (Lang::Kt, Task::Test) => (
+            "gradle",
+            vec!["test".to_string(), "--tests".to_string(), format!("Day{dd}Test")],
+            kt_dir,
         ),
+        (Lang::Kt, Task::Repl) => ("gradle", vec!["compileKotlin".to_string()], kt_dir),
         (Lang::Py, Task::Run) => ("python", vec![format!("day{dd}.py")], py_dir),
         (Lang::Py, Task::Test) => (
             "python",

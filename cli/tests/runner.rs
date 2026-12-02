@@ -4,36 +4,36 @@ use std::path::PathBuf;
 use aoc::cli::{Day, Lang};
 use aoc::runner;
 
-fn hs() -> PathBuf {
-    PathBuf::from("/repo/haskell")
+fn kt() -> PathBuf {
+    PathBuf::from("/repo/kotlin")
 }
 fn py() -> PathBuf {
     PathBuf::from("/repo/python")
 }
 
 #[test]
-fn haskell_invocations_match_the_command_table() {
-    let run = runner::invocation(runner::Task::Run, Lang::Hs, &hs(), &py(), Day::new(1));
+fn kotlin_invocations_match_the_command_table() {
+    let run = runner::invocation(runner::Task::Run, Lang::Kt, &kt(), &py(), Day::new(1));
     assert_eq!(
         (run.program.as_str(), run.args.clone(), run.cwd.clone()),
-        ("cabal", vec!["run".to_string(), "day01".to_string()], hs())
+        ("gradle", vec!["-q".to_string(), "runDay01".to_string()], kt())
     );
-    let test = runner::invocation(runner::Task::Test, Lang::Hs, &hs(), &py(), Day::new(1));
-    assert_eq!(test.args, vec!["test", "day01"]);
-    let repl = runner::invocation(runner::Task::Repl, Lang::Hs, &hs(), &py(), Day::new(1));
-    assert_eq!(repl.args, vec!["repl", "Day01.Solution"]);
+    let test = runner::invocation(runner::Task::Test, Lang::Kt, &kt(), &py(), Day::new(1));
+    assert_eq!(test.args, vec!["test", "--tests", "Day01Test"]);
+    let repl = runner::invocation(runner::Task::Repl, Lang::Kt, &kt(), &py(), Day::new(1));
+    assert_eq!(repl.args, vec!["compileKotlin"]);
 }
 
 #[test]
 fn python_invocations_match_the_command_table() {
-    let run = runner::invocation(runner::Task::Run, Lang::Py, &hs(), &py(), Day::new(7));
+    let run = runner::invocation(runner::Task::Run, Lang::Py, &kt(), &py(), Day::new(7));
     assert_eq!(
         (run.program.as_str(), run.args, run.cwd),
         ("python", vec!["day07.py".to_string()], py())
     );
-    let test = runner::invocation(runner::Task::Test, Lang::Py, &hs(), &py(), Day::new(7));
+    let test = runner::invocation(runner::Task::Test, Lang::Py, &kt(), &py(), Day::new(7));
     assert_eq!(test.args, vec!["-m", "pytest", "test_day07.py", "-v"]);
-    let repl = runner::invocation(runner::Task::Repl, Lang::Py, &hs(), &py(), Day::new(7));
+    let repl = runner::invocation(runner::Task::Repl, Lang::Py, &kt(), &py(), Day::new(7));
     assert_eq!(repl.args, vec!["-i", "day07.py"]);
 }
 

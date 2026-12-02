@@ -36,7 +36,7 @@ fn config_paths_for_day() {
         repo.path().join("inputs/2026/day01/input.txt")
     );
     assert_eq!(cfg.input_dir(Day::new(7)), repo.path().join("inputs/2026/day07"));
-    assert_eq!(cfg.hs_dir(), repo.path().join("haskell"));
+    assert_eq!(cfg.kt_dir(), repo.path().join("kotlin"));
     assert_eq!(cfg.py_dir(), repo.path().join("python"));
 }
 

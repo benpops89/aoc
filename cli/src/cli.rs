@@ -81,7 +81,7 @@ impl fmt::Display for Part {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
-    Hs,
+    Kt,
     Py,
 }
 
@@ -90,10 +90,10 @@ impl FromStr for Lang {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s.trim() {
-            "hs" => Ok(Lang::Hs),
+            "kt" => Ok(Lang::Kt),
             "py" => Ok(Lang::Py),
             other => Err(AppError::usage(format!(
-                "`{other}` is not a language (hs or py)"
+                "`{other}` is not a language (kt or py)"
             ))),
         }
     }
@@ -102,7 +102,7 @@ impl FromStr for Lang {
 impl fmt::Display for Lang {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Lang::Hs => "hs",
+            Lang::Kt => "kt",
             Lang::Py => "py",
         })
     }
@@ -121,8 +121,8 @@ pub struct Cli {
 /// Flags accepted before or after any subcommand.
 #[derive(Debug, Args)]
 pub struct Global {
-    /// Target language: hs or py.
-    #[arg(short = 'l', long, global = true, value_name = "hs|py")]
+    /// Target language: kt or py.
+    #[arg(short = 'l', long, global = true, value_name = "kt|py")]
     pub lang: Option<Lang>,
     /// Puzzle year (defaults to the current local year).
     #[arg(short = 'y', long, global = true, value_name = "YYYY")]
@@ -186,6 +186,8 @@ mod tests {
     fn part_and_lang_parse() {
         assert_eq!("2".parse::<Part>().unwrap().level(), "2");
         assert_eq!("py".parse::<Lang>().unwrap().to_string(), "py");
+        assert_eq!("kt".parse::<Lang>().unwrap().to_string(), "kt");
+        assert!("hs".parse::<Lang>().is_err());
         assert!("rs".parse::<Lang>().is_err());
         assert!("3".parse::<Part>().is_err());
     }

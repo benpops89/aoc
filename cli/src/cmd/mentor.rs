@@ -18,8 +18,8 @@ pub fn run(cfg: &Config, day: Day, review: bool) -> Result<(), AppError> {
 
     let source = if review {
         let path = match cfg.lang {
-            Lang::Hs => cfg
-                .hs_dir()
+            Lang::Kt => cfg
+                .kt_dir()
                 .join("src")
                 .join(format!("Day{}", day.dd()))
                 .join("Solution.hs"),
