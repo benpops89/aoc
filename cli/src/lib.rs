@@ -3,7 +3,7 @@ pub mod cmd;
 pub mod config;
 pub mod error;
 pub mod render;
-pub mod cabal;
+pub mod gradle;
 pub mod prompt;
 pub mod fetch;
 pub mod runner;

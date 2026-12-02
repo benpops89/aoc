@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::cabal;
+use crate::gradle;
 use crate::cli::Day;
 use crate::config::Config;
 use crate::error::AppError;
@@ -23,8 +23,8 @@ pub fn run(cfg: &Config, day: Day, no_ai: bool) -> Result<(), AppError> {
     }
 
     let scaffold = render::scaffold(&cfg.root, &ctx)?;
-    let days = cabal::discover(&cfg.kt_dir())?;
-    cabal::write(&cfg.kt_dir(), &days)?;
+    let days = gradle::discover(&cfg.kt_dir())?;
+    gradle::write(&cfg.kt_dir(), &days)?;
     println!(
         "day {}: {} file(s) created, {} already there",
         day.dd(),
