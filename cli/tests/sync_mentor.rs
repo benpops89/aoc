@@ -55,3 +55,24 @@ fn review_mode_includes_the_python_solution() {
         .success();
     assert!(next_request(&rx).contains("def part1"));
 }
+
+#[test]
+fn review_mode_includes_the_kotlin_solution() {
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path()).args(["new", "2", "--offline"]).assert().success();
+    std::fs::write(
+        repo.path().join("kotlin/src/main/kotlin/Day02.kt"),
+        "fun part1(input: String): Int = 1\n",
+    )
+    .unwrap();
+    std::fs::create_dir_all(repo.path().join("inputs/2026/day02")).unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day02/prompt.md"), "PUZZLE").unwrap();
+    let (base, rx) = stub_llm(include_str!("fixtures/mentor_response.json"));
+    aoc_cmd(repo.path())
+        .env("AOC_LLM_API_KEY", "k")
+        .env("AOC_LLM_BASE_URL", base)
+        .args(["mentor", "2", "--review"])
+        .assert()
+        .success();
+    assert!(next_request(&rx).contains("fun part1"));
+}

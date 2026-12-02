@@ -20,9 +20,8 @@ pub fn run(cfg: &Config, day: Day, review: bool) -> Result<(), AppError> {
         let path = match cfg.lang {
             Lang::Kt => cfg
                 .kt_dir()
-                .join("src")
-                .join(format!("Day{}", day.dd()))
-                .join("Solution.hs"),
+                .join("src/main/kotlin")
+                .join(format!("Day{}.kt", day.dd())),
             Lang::Py => cfg.py_dir().join(format!("day{}.py", day.dd())),
         };
         Some(std::fs::read_to_string(&path).map_err(|e| {
