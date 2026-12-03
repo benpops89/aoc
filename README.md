@@ -23,8 +23,8 @@ Cookies). `AOC_LLM_API_KEY` is an `oc_sk_…` key for opencode-go.
 
 ```bash
 aoc new 1                     # files, input, prompt, sample — no model call
-aoc test 1                    # red at first: the sample test asserts "TODO"
-$EDITOR python/day01.py       # or kotlin/src/main/kotlin/Day01.kt
+aoc test 1                    # pytest: red at first, the sample test asserts "TODO"
+$EDITOR python/day01.py       # kotlin/src/main/kotlin/Day01.kt with --lang kt
 aoc test 1                    # green; on success it reminds you about Part Two
 ```
 
@@ -45,7 +45,7 @@ files over what is there (and says which ones), leaving `input.txt`, `prompt.md`
 
 | Flag | Meaning |
 | --- | --- |
-| `-l kt\|py`, `--lang` | Language for this command. Default `AOC_LANG`, then `kt`. |
+| `-l py\|kt`, `--lang` | Language for this command. Default `AOC_LANG`, then `py`. |
 | `-y YYYY`, `--year` | Puzzle year. Defaults to the current year. |
 | `--offline` | No network: scaffold only. |
 | `--ai` | Also ask the model for the mentor briefing on `aoc new`. |

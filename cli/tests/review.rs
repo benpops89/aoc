@@ -35,7 +35,7 @@ fn review_writes_a_kotlin_file_that_the_build_ignores() {
     aoc_cmd(repo.path())
         .env("AOC_LLM_API_KEY", "k")
         .env("AOC_LLM_BASE_URL", base)
-        .args(["review", "3"])
+        .args(["review", "3", "--lang", "kt"])
         .assert()
         .success();
     assert!(read(repo.path(), "kotlin/src/main/kotlin/Day03Review.kt").contains("part1Optimised"));

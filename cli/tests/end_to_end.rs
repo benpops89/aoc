@@ -25,7 +25,7 @@ fn a_whole_day_works_from_a_nested_directory() {
     let log = repo.path().join("calls.log");
     fake_program(repo.path(), "gradle", &log);
     aoc_with_fake_path(&repo.path().join("python"), repo.path())
-        .args(["run", "1"])
+        .args(["run", "1", "--lang", "kt"])
         .assert()
         .success();
     assert_eq!(read(repo.path(), "calls.log"), "gradle -q runDay01\nkotlin\n");

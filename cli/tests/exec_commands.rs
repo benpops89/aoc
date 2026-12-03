@@ -10,7 +10,7 @@ fn run_uses_the_kotlin_dir_and_gradle_argv() {
     aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
     let log = repo.path().join("calls.log");
     fake_program(repo.path(), "gradle", &log);
-    aoc_with_fake_path(repo.path(), repo.path()).args(["run", "1"]).assert().success();
+    aoc_with_fake_path(repo.path(), repo.path()).args(["run", "1", "--lang", "kt"]).assert().success();
     assert_eq!(read(repo.path(), "calls.log"), "gradle -q runDay01\nkotlin\n");
 }
 
@@ -33,7 +33,7 @@ fn kotlin_test_filters_to_the_day() {
     aoc_cmd(repo.path()).args(["new", "4", "--offline"]).assert().success();
     let log = repo.path().join("calls.log");
     fake_program(repo.path(), "gradle", &log);
-    aoc_with_fake_path(repo.path(), repo.path()).args(["test", "4"]).assert().success();
+    aoc_with_fake_path(repo.path(), repo.path()).args(["test", "4", "--lang", "kt"]).assert().success();
     assert_eq!(read(repo.path(), "calls.log"), "gradle test --tests Day04Test\nkotlin\n");
 }
 
@@ -42,7 +42,7 @@ fn failing_child_exit_code_is_propagated() {
     let repo = repo_with_mise();
     aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
     fake_program_exiting(repo.path(), "gradle", 7);
-    aoc_with_fake_path(repo.path(), repo.path()).args(["run", "1"]).assert().code(7);
+    aoc_with_fake_path(repo.path(), repo.path()).args(["run", "1", "--lang", "kt"]).assert().code(7);
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn repl_compiles_then_opens_kotlinc() {
     let log = repo.path().join("calls.log");
     fake_program(repo.path(), "gradle", &log);
     fake_program(repo.path(), "kotlinc", &log);
-    aoc_with_fake_path(repo.path(), repo.path()).args(["repl", "1"]).assert().success();
+    aoc_with_fake_path(repo.path(), repo.path()).args(["repl", "1", "--lang", "kt"]).assert().success();
     assert_eq!(
         read(repo.path(), "calls.log"),
         "gradle compileKotlin\nkotlin\nkotlinc -i -cp build/classes/kotlin/main\nkotlin\n"
@@ -64,7 +64,7 @@ fn a_compile_failure_stops_the_repl_and_keeps_its_code() {
     let repo = repo_with_mise();
     aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
     fake_program_exiting(repo.path(), "gradle", 2);
-    aoc_with_fake_path(repo.path(), repo.path()).args(["repl", "1"]).assert().code(2);
+    aoc_with_fake_path(repo.path(), repo.path()).args(["repl", "1", "--lang", "kt"]).assert().code(2);
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn passing_tests_nudge_towards_part_two() {
     .unwrap();
     fake_program(repo.path(), "gradle", &repo.path().join("calls.log"));
     aoc_with_fake_path(repo.path(), repo.path())
-        .args(["test", "4"])
+        .args(["test", "4", "--lang", "kt"])
         .assert()
         .success()
         .stderr(predicate::str::contains("run `aoc new 4`"));
@@ -105,7 +105,7 @@ fn a_day_with_no_prompt_gets_no_nudge() {
     aoc_cmd(repo.path()).args(["new", "5", "--offline"]).assert().success();
     fake_program(repo.path(), "gradle", &repo.path().join("calls.log"));
     aoc_with_fake_path(repo.path(), repo.path())
-        .args(["test", "5"])
+        .args(["test", "5", "--lang", "kt"])
         .assert()
         .success()
         .stderr(predicate::str::contains("aoc new").not());

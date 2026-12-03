@@ -11,7 +11,7 @@ auto_install = false
 [env]
 _.file = ".env"
 _.path = ["cli/target/release"]
-AOC_LANG = "kt"
+AOC_LANG = "py"
 AOC_USER_AGENT = "github.com/ben/aoc (advent of code runner)"
 AOC_LLM_MODEL = "deepseek-v4.1-flash"
 AOC_LLM_BASE_URL = "https://opencode.ai/inference/go/openai/v1"

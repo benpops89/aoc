@@ -150,7 +150,7 @@ aoc/
 ### Commands
 
 Global flags usable before or after the subcommand: `--year/-y <YYYY>` (default: current
-local year), `--lang/-l <kt|py>` (default: `AOC_LANG`, then `kt`), and `--offline` (skip
+local year), `--lang/-l <py|kt>` (default: `AOC_LANG`, then `py`), and `--offline` (skip
 every network call). Day argument accepts `1` and `01`, validates 1–25.
 
 | Command | Behaviour |
@@ -173,7 +173,7 @@ warning, and the command exits `2` only if the day is still unusable afterwards 
 
 ### Language resolution and paths
 
-`--lang` > `AOC_LANG` > `kt`. Repo root found by walking up to `mise.toml`; all paths are
+`--lang` > `AOC_LANG` > `py`. Repo root found by walking up to `mise.toml`; all paths are
 built from it, so every command works from any subdirectory. `.env` at the root is parsed
 as `KEY=VALUE` by the CLI itself (process environment wins), so `aoc` also works outside a
 `mise` shell once built; `AOC_SESSION` and `AOC_LLM_API_KEY` may come from either.
@@ -305,6 +305,9 @@ Decisions taken after the first Kotlin day, from walking through an actual eveni
 - **Templates ship without an edge-case placeholder.** Both languages keep the sample test
   and one comment saying where a boundary case goes. Edge cases come from the mentor brief
   when the author wants them, not as skipped tests on day one.
+- **Python is the default language**: a day is tried in Python first, and Kotlin is the
+  deliberate detour (`--lang kt`, or `AOC_LANG`). Everything else is symmetric: both trees
+  are scaffolded for every day either way.
 - **`aoc review <day>`** is the post-solve command: it sends `prompt.md` plus the day's
   solution, prints the model's prose, and writes the optimised code to its own file —
   `python/day<dd>_review.py` or `kotlin/src/main/kotlin/Day<dd>Review.kt` — never into the

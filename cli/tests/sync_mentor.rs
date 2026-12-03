@@ -71,7 +71,7 @@ fn review_mode_includes_the_kotlin_solution() {
     aoc_cmd(repo.path())
         .env("AOC_LLM_API_KEY", "k")
         .env("AOC_LLM_BASE_URL", base)
-        .args(["mentor", "2", "--review"])
+        .args(["mentor", "2", "--review", "--lang", "kt"])
         .assert()
         .success();
     assert!(next_request(&rx).contains("fun part1"));

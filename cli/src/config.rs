@@ -38,10 +38,10 @@ pub fn parse_dotenv(text: &str) -> Vec<(String, String)> {
     entries
 }
 
-/// `--lang` wins, then `AOC_LANG`, then Kotlin. Unparsable values fall through.
+/// `--lang` wins, then `AOC_LANG`, then Python — the language a day gets tried in first.
 pub fn resolve_lang(flag: Option<Lang>, get: &dyn Fn(&str) -> Option<String>) -> Lang {
     flag.or_else(|| get("AOC_LANG").and_then(|v| v.parse().ok()))
-        .unwrap_or(Lang::Kt)
+        .unwrap_or(Lang::Py)
 }
 
 /// The nearest ancestor of `start` that holds a `mise.toml`.
@@ -161,9 +161,9 @@ mod tests {
         let env = |k: &str| (k == "AOC_LANG").then(|| "py".to_string());
         assert_eq!(resolve_lang(Some(Lang::Kt), &env), Lang::Kt);
         assert_eq!(resolve_lang(None, &env), Lang::Py);
-        assert_eq!(resolve_lang(None, &|_: &str| None), Lang::Kt);
+        assert_eq!(resolve_lang(None, &|_: &str| None), Lang::Py);
         assert_eq!(resolve_lang(None, &|_: &str| Some("kt".into())), Lang::Kt);
-        assert_eq!(resolve_lang(None, &|_: &str| Some("garbage".into())), Lang::Kt);
+        assert_eq!(resolve_lang(None, &|_: &str| Some("garbage".into())), Lang::Py);
     }
 
     #[test]
