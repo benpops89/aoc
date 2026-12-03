@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::cli::{Day, Lang};
+use crate::cli::{Day, Lang, Part};
 use crate::error::AppError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,17 +19,49 @@ pub struct Invocation {
 }
 
 /// The command table: Gradle in `kotlin/`, `python`/`pytest` in `python/`.
-pub fn invocation(task: Task, lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day) -> Invocation {
+pub fn invocation(
+    task: Task,
+    lang: Lang,
+    kt_dir: &Path,
+    py_dir: &Path,
+    day: Day,
+    part: Part,
+) -> Invocation {
     let dd = day.dd();
+    let mut run_args = |suffix: Option<String>| {
+        let mut args = Vec::new();
+        if let Some(suffix) = suffix {
+            args.push(suffix);
+        }
+        args
+    };
     let (program, args, cwd) = match (lang, task) {
-        (Lang::Kt, Task::Run) => ("gradle", vec!["-q".to_string(), format!("runDay{dd}")], kt_dir),
+        (Lang::Kt, Task::Run) => (
+            "gradle",
+            {
+                let mut args = vec!["-q".to_string(), format!("runDay{dd}")];
+                args.extend(run_args(
+                    (part == Part::Two).then(|| "--args=2".to_string()),
+                ));
+                args
+            },
+            kt_dir,
+        ),
         (Lang::Kt, Task::Test) => (
             "gradle",
             vec!["test".to_string(), "--tests".to_string(), format!("Day{dd}Test")],
             kt_dir,
         ),
         (Lang::Kt, Task::Repl) => ("gradle", vec!["compileKotlin".to_string()], kt_dir),
-        (Lang::Py, Task::Run) => ("python", vec![format!("day{dd}.py")], py_dir),
+        (Lang::Py, Task::Run) => (
+            "python",
+            {
+                let mut args = vec![format!("day{dd}.py")];
+                args.extend(run_args((part == Part::Two).then(|| "2".to_string())));
+                args
+            },
+            py_dir,
+        ),
         (Lang::Py, Task::Test) => (
             "python",
             vec![
@@ -53,7 +85,7 @@ pub fn invocation(task: Task, lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day
 pub fn repl_invocations(lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day) -> Vec<Invocation> {
     match lang {
         Lang::Kt => vec![
-            invocation(Task::Repl, lang, kt_dir, py_dir, day),
+            invocation(Task::Repl, lang, kt_dir, py_dir, day, Part::One),
             Invocation {
                 program: "kotlinc".to_string(),
                 args: vec![
@@ -64,7 +96,7 @@ pub fn repl_invocations(lang: Lang, kt_dir: &Path, py_dir: &Path, day: Day) -> V
                 cwd: kt_dir.to_path_buf(),
             },
         ],
-        Lang::Py => vec![invocation(Task::Repl, lang, kt_dir, py_dir, day)],
+        Lang::Py => vec![invocation(Task::Repl, lang, kt_dir, py_dir, day, Part::One)],
     }
 }
 

@@ -156,7 +156,7 @@ every network call). Day argument accepts `1` and `01`, validates 1–25.
 | Command | Behaviour |
 | --- | --- |
 | `aoc new <day> [--no-ai]` | Ensure `inputs/<year>/day<dd>/`, then render all four templates, skipping files that exist, and regenerate `kotlin/build.gradle.kts` — all before any network call. Then fetch `input.txt` if missing, refresh `prompt.md`, and fill `sample.txt` if it is missing or empty. Finally run the mentor unless `--no-ai` or `--offline`; mentor failure warns and does not fail the command. |
-| `aoc run <day>` | Kotlin: `gradle -q runDay<dd>` in `kotlin/`. Python: `python day<dd>.py` in `python/`. |
+| `aoc run <day> [--part 1\|2]` | Kotlin: `gradle -q runDay<dd>` in `kotlin/`. Python: `python day<dd>.py` in `python/`. Part 2 adds `--args=2` / `2`; the program prints the answer and nothing else, so it can be pasted straight into AoC. |
 | `aoc test <day>` | Kotlin: `gradle test --tests Day<dd>Test`. Python: `python -m pytest test_day<dd>.py -v`. |
 | `aoc repl <day>` | Kotlin: `kotlinc -i -cp build/classes/kotlin/main` (after `gradle compileKotlin`). Python: `python -i day<dd>.py`. |
 | `aoc submit <day> <part> <answer>` | POST the answer. Print AoC's verdict text. Correct Part 1 also appends Part 2 to `prompt.md` and hints `aoc mentor <day>`. No retries. |
@@ -216,8 +216,8 @@ Hand edits to either file are lost by design; the header comment says so.
 Embedded with `include_str!` and interpolated on `{{YEAR}}`, `{{DAY}}` (unpadded),
 `{{DD}}` (zero-padded). Both languages are scaffolded regardless of `AOC_LANG`, so a day
 can be attacked in either. Each template is deliberately thin: parse, `part1`, `part2`, and
-a `main` that prints both, with the sample-based test wired up and one placeholder
-edge-case test. Tests in both languages skip while the sample is empty.
+a `main` that prints only the answer for the part it is asked for, the sample-based test
+(with its expectation seeded from the puzzle), and a comment where an edge case goes. Tests in both languages skip while the sample is empty.
 
 ### Mentor
 
@@ -294,6 +294,9 @@ Decisions taken after the first Kotlin day, from walking through an actual eveni
   fetched and reports `Part One only — AoC hasn't accepted Part 1 yet` or
   `Part Two unlocked — prompt.md updated`. A passing sample test is not a signal; it only
   proves the code matches the expectation the author wrote.
+- **`aoc run` prints the answer alone.** `--part 1|2` picks which one (default 1, so a
+  half-written day still runs); the program forwards the choice as an argument, and the
+  output is one value with no label, ready to paste into AoC.
 - **`aoc test` nudges once it passes** and `prompt.md` still holds a single part:
   `tests pass — if AoC accepted Part 1, run aoc new N for Part Two`. Local read, no
   network, printed only on success.

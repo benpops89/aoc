@@ -85,3 +85,15 @@ fn an_edited_test_is_never_re_seeded() {
     assert!(!written.iter().any(|p| p.ends_with("test_day09.py")));
     assert_eq!(std::fs::read_to_string(path).unwrap(), "# mine");
 }
+
+#[test]
+fn the_solution_main_prints_only_the_answer_it_is_asked_for() {
+    let repo = tempfile::tempdir().unwrap();
+    render::scaffold(repo.path(), &Ctx::new(2026, Day::new(1)), false).unwrap();
+    let py = std::fs::read_to_string(repo.path().join("python/day01.py")).unwrap();
+    let kt = std::fs::read_to_string(repo.path().join("kotlin/src/main/kotlin/Day01.kt")).unwrap();
+    assert!(py.contains("sys.argv"));
+    assert!(!py.contains("part 1:"));
+    assert!(kt.contains("args"));
+    assert!(!kt.contains("part 1:"));
+}

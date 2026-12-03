@@ -13,7 +13,9 @@ def sample() -> str:
 
 
 def test_part1_sample(sample: str) -> None:
-    assert part1(sample) == "TODO"
+    assert part1(sample) == 186276
 
+def test_part2_sample(sample: str) -> None:
+    assert part2(sample) == 193050
 
 # add a boundary case from the mentor brief here, as another test function.

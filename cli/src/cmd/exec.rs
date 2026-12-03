@@ -1,16 +1,16 @@
-use crate::cli::{Day, Lang};
+use crate::cli::{Day, Lang, Part};
 use crate::config::Config;
 use crate::error::AppError;
 use crate::runner::{self, Task};
 
-pub fn run(cfg: &Config, day: Day) -> Result<(), AppError> {
+pub fn run(cfg: &Config, day: Day, part: Part) -> Result<(), AppError> {
     ensure_source(cfg, day)?;
-    execute(cfg, day, Task::Run)
+    execute(cfg, day, Task::Run, part)
 }
 
 pub fn test(cfg: &Config, day: Day) -> Result<(), AppError> {
     ensure_source(cfg, day)?;
-    execute(cfg, day, Task::Test)?;
+    execute(cfg, day, Task::Test, Part::One)?;
     let prompt = cfg.prompt_md(day);
     if let Ok(markdown) = std::fs::read_to_string(&prompt) {
         if crate::prompt::part_count(&markdown) == 1 {
@@ -55,8 +55,8 @@ fn ensure_source(cfg: &Config, day: Day) -> Result<(), AppError> {
 }
 
 /// Stream the child's output and keep its exit code.
-fn execute(cfg: &Config, day: Day, task: Task) -> Result<(), AppError> {
-    let invocation = runner::invocation(task, cfg.lang, &cfg.kt_dir(), &cfg.py_dir(), day);
+fn execute(cfg: &Config, day: Day, task: Task, part: Part) -> Result<(), AppError> {
+    let invocation = runner::invocation(task, cfg.lang, &cfg.kt_dir(), &cfg.py_dir(), day, part);
     let code = runner::exec(&invocation)?;
     if code == 0 { Ok(()) } else { Err(AppError::child(code)) }
 }

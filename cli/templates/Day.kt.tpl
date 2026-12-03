@@ -4,8 +4,7 @@ fun part1(input: String): Any = TODO("part 1")
 
 fun part2(input: String): Any = TODO("part 2")
 
-fun main() {
+fun main(args: Array<String>) {
     val raw = Utils.input({{YEAR}}, {{DAY}})
-    println("part 1: " + part1(raw))
-    println("part 2: " + part2(raw))
+    println(if (args.firstOrNull() == "2") part2(raw) else part1(raw))
 }

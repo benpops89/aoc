@@ -1,7 +1,7 @@
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
-use aoc::cli::{Day, Lang};
+use aoc::cli::{Day, Lang, Part};
 use aoc::runner;
 
 fn kt() -> PathBuf {
@@ -13,27 +13,27 @@ fn py() -> PathBuf {
 
 #[test]
 fn kotlin_invocations_match_the_command_table() {
-    let run = runner::invocation(runner::Task::Run, Lang::Kt, &kt(), &py(), Day::new(1));
+    let run = runner::invocation(runner::Task::Run, Lang::Kt, &kt(), &py(), Day::new(1), Part::One);
     assert_eq!(
         (run.program.as_str(), run.args.clone(), run.cwd.clone()),
         ("gradle", vec!["-q".to_string(), "runDay01".to_string()], kt())
     );
-    let test = runner::invocation(runner::Task::Test, Lang::Kt, &kt(), &py(), Day::new(1));
+    let test = runner::invocation(runner::Task::Test, Lang::Kt, &kt(), &py(), Day::new(1), Part::One);
     assert_eq!(test.args, vec!["test", "--tests", "Day01Test"]);
-    let repl = runner::invocation(runner::Task::Repl, Lang::Kt, &kt(), &py(), Day::new(1));
+    let repl = runner::invocation(runner::Task::Repl, Lang::Kt, &kt(), &py(), Day::new(1), Part::One);
     assert_eq!(repl.args, vec!["compileKotlin"]);
 }
 
 #[test]
 fn python_invocations_match_the_command_table() {
-    let run = runner::invocation(runner::Task::Run, Lang::Py, &kt(), &py(), Day::new(7));
+    let run = runner::invocation(runner::Task::Run, Lang::Py, &kt(), &py(), Day::new(7), Part::One);
     assert_eq!(
         (run.program.as_str(), run.args, run.cwd),
         ("python", vec!["day07.py".to_string()], py())
     );
-    let test = runner::invocation(runner::Task::Test, Lang::Py, &kt(), &py(), Day::new(7));
+    let test = runner::invocation(runner::Task::Test, Lang::Py, &kt(), &py(), Day::new(7), Part::One);
     assert_eq!(test.args, vec!["-m", "pytest", "test_day07.py", "-v"]);
-    let repl = runner::invocation(runner::Task::Repl, Lang::Py, &kt(), &py(), Day::new(7));
+    let repl = runner::invocation(runner::Task::Repl, Lang::Py, &kt(), &py(), Day::new(7), Part::One);
     assert_eq!(repl.args, vec!["-i", "day07.py"]);
 }
 
@@ -76,4 +76,16 @@ fn kotlin_repl_compiles_before_the_kotlinc_repl() {
     assert_eq!(invocations[1].program, "kotlinc");
     assert!(invocations[1].args.iter().any(|a| a.ends_with("build/classes/kotlin/main")));
     assert_eq!(runner::repl_invocations(Lang::Py, &kt, &py, Day::new(1)).len(), 1);
+}
+
+#[test]
+fn part_two_is_passed_to_the_solution() {
+    let kt = PathBuf::from("/repo/kotlin");
+    let py = PathBuf::from("/repo/python");
+    let hs_style = runner::invocation(runner::Task::Run, Lang::Kt, &kt, &py, Day::new(1), Part::Two);
+    assert_eq!(hs_style.args, vec!["-q", "runDay01", "--args=2"]);
+    let python = runner::invocation(runner::Task::Run, Lang::Py, &kt, &py, Day::new(1), Part::Two);
+    assert_eq!(python.args, vec!["day01.py", "2"]);
+    let part_one = runner::invocation(runner::Task::Run, Lang::Py, &kt, &py, Day::new(1), Part::One);
+    assert_eq!(part_one.args, vec!["day01.py"]);
 }

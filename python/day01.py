@@ -1,6 +1,7 @@
 """Day 1 of Advent of Code 2026."""
 
 from utils import input_text
+from collections import Counter
 
 
 def parse(data: str) -> list[str]:
@@ -8,11 +9,19 @@ def parse(data: str) -> list[str]:
 
 
 def part1(data: str) -> int:
-    raise NotImplementedError("part 1")
+    ids = data.split()
+    most_common = Counter(ids).most_common(3)
+    
+    return int(most_common[0][0]) * int(most_common[1][0]) * int(most_common[2][0])
 
 
 def part2(data: str) -> int:
-    raise NotImplementedError("part 2")
+    ids = data.split()
+    most_common = Counter(ids)
+
+    print(most_common)
+    
+    #return int(most_common[0][0]) * int(most_common[1][0]) * int(most_common[2][0])
 
 
 if __name__ == "__main__":

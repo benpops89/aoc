@@ -47,6 +47,33 @@ impl fmt::Display for Day {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    One,
+    Two,
+}
+
+impl FromStr for Part {
+    type Err = AppError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.trim() {
+            "1" => Ok(Part::One),
+            "2" => Ok(Part::Two),
+            other => Err(AppError::usage(format!("`{other}` is not a part (1 or 2)"))),
+        }
+    }
+}
+
+impl fmt::Display for Part {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Part::One => "1",
+            Part::Two => "2",
+        })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
     Kt,
     Py,
@@ -111,8 +138,13 @@ pub enum Command {
         #[arg(long)]
         force: bool,
     },
-    /// Run the day's solution.
-    Run { day: Day },
+    /// Run the day's solution and print just the answer.
+    Run {
+        day: Day,
+        /// Which part's answer to print (default 1).
+        #[arg(long, value_name = "1|2", default_value = "1")]
+        part: Part,
+    },
     /// Run the day's tests.
     Test { day: Day },
     /// Open a REPL for the day.
