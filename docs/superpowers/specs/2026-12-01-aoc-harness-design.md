@@ -279,3 +279,46 @@ has none; `SKILL.md` swaps `### Haskell` for `### Kotlin`.
 
 What does not change: everything in the JSON/HTML/HTTP layer, the exit-code contract, the
 scaffold-before-network ordering, the readiness rule, and the generated-file philosophy.
+
+## Amendment 2, 2026-12-01: the solving loop, not the submission loop
+
+Decisions taken after the first Kotlin day, from walking through an actual evening:
+
+- **`aoc submit` is removed**, with everything that existed only for it: `fetch::submit`,
+  the verdict parser (`parse_verdict`, the six answer-page fixtures, `wait_text`), and exit
+  codes 4 (rejected) and 5 (too soon). Answers are pasted into the browser. The CLI's exit
+  codes are then 0 ok · 1 usage/IO · 2 network/auth · 3 child not spawned · the child's own
+  code.
+- **Part Two arrives through `aoc new`**, which already refetches the puzzle page. Nothing
+  is remembered locally: `new` counts the `<article class="day-desc">` blocks it just
+  fetched and reports `Part One only — AoC hasn't accepted Part 1 yet` or
+  `Part Two unlocked — prompt.md updated`. A passing sample test is not a signal; it only
+  proves the code matches the expectation the author wrote.
+- **`aoc test` nudges once it passes** and `prompt.md` still holds a single part:
+  `tests pass — if AoC accepted Part 1, run aoc new N for Part Two`. Local read, no
+  network, printed only on success.
+- **The mentor is opt-in.** `aoc new` never calls the model; `--ai` asks it to, and
+  `--no-ai` disappears. The stuck-at-9pm path is `aoc mentor <day>`, unchanged.
+- **`aoc new --force`** re-renders the four template files over whatever is there and prints
+  each path it replaced. It never touches `input.txt`, `prompt.md` or `sample.txt`, which
+  have their own rules (fetch-if-missing, always-refetch, fill-if-empty).
+- **Templates ship without an edge-case placeholder.** Both languages keep the sample test
+  and one comment saying where a boundary case goes. Edge cases come from the mentor brief
+  when the author wants them, not as skipped tests on day one.
+- **`aoc review <day>`** is the post-solve command: it sends `prompt.md` plus the day's
+  solution, prints the model's prose, and writes the optimised code to its own file —
+  `python/day<dd>_review.py` or `kotlin/src/main/kotlin/Day<dd>Review.kt` — never into the
+  author's file. The file gets a header comment, the model's functions
+  (`part1_optimised`/`part2_optimised`, Kotlin `part1Optimised`/`part2Optimised`, no imports,
+  fully-qualified JDK names), and a CLI-generated `main` that prints both parts so the two
+  files can be run and compared. `gradle::discover` ignores `Day<dd>Review.kt` and pytest
+  ignores `day<dd>_review.py`, so neither enters the build or the suite. No code block in
+  the reply is an error (exit 2), not a silent success.
+- **The anti-spoiler rule stays tied to the command**: `mentor` never emits solution code;
+  `review` is the only place that may rewrite one, because its whole premise is that the
+  answer is already in.
+
+Deliberately **not** done now: multi-year layouts. When it happens, the chosen shape is
+language-first with a year package (`python/y2026/day01.py`, `kotlin/src/main/kotlin/y2026/`
+with `package y2026`, Gradle task `runY2026D01`, `__init__.py` in each year so pytest does
+not collide). Today's flat `python/day01.py` and `kotlin/.../Day01.kt` stay.
