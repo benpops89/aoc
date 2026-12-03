@@ -22,15 +22,24 @@ Cookies). `AOC_LLM_API_KEY` is an `oc_sk_…` key for opencode-go.
 ## An evening
 
 ```bash
-aoc new 1          # files, sample.txt, input.txt, prompt.md, mentor.md
-$EDITOR inputs/2026/day01/sample.txt
-aoc test 1         # gradle test --tests Day01Test, or pytest with --lang py
-aoc run 1          # gradle -q runDay01, or python day01.py with --lang py
-aoc submit 1 1 42  # Part 1 answer; Part 2 text is saved to prompt.md when it unlocks
-aoc mentor 1       # refreshed notes after a submit, or `--review` for a code review
+aoc new 1                     # files, input, prompt, sample — no model call
+aoc test 1                    # red at first: the sample test asserts "TODO"
+$EDITOR python/day01.py       # or kotlin/src/main/kotlin/Day01.kt
+aoc test 1                    # green; on success it reminds you about Part Two
 ```
 
-`aoc new 1` again after solving Part 1 refreshes `prompt.md`; your code is never touched.
+Paste the Part 1 answer into the browser, then:
+
+```bash
+aoc new 1                     # "Part Two unlocked" — prompt.md now holds both parts
+aoc mentor 1                  # only when you are stuck: traps, edge cases, signposts
+aoc review 1                  # after solving: prose on stdout, optimised code in
+                              # python/day01_review.py or kotlin/.../Day01Review.kt
+```
+
+Nothing is submitted from the CLI. `aoc new --force` re-renders the day's four template
+files over what is there (and says which ones), leaving `input.txt`, `prompt.md` and
+`sample.txt` alone.
 
 ## Flags
 
@@ -39,7 +48,8 @@ aoc mentor 1       # refreshed notes after a submit, or `--review` for a code re
 | `-l kt\|py`, `--lang` | Language for this command. Default `AOC_LANG`, then `kt`. |
 | `-y YYYY`, `--year` | Puzzle year. Defaults to the current year. |
 | `--offline` | No network: scaffold only. |
-| `--no-ai` | Skip the mentor on `aoc new`. |
+| `--ai` | Also ask the model for the mentor briefing on `aoc new`. |
+| `--force` | Re-render the day's template files, replacing existing ones. |
 
 ## Layout
 

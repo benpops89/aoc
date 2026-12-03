@@ -37,10 +37,21 @@ guidance.
 
 ## Review mode
 
-When the message includes a solution file, review it instead of briefing: correctness
-risks, idiomatic style, complexity of the hot paths, and the hazards named in the active
-language's section. Suggest improvements as questions, signatures, or names of standard
-library calls, never as rewritten solution bodies.
+`aoc mentor --review` is pre-solve help: when the message includes a solution file, review
+it instead of briefing — correctness risks, idiomatic style, complexity of the hot paths,
+and the hazards named in the active language's section. Suggest improvements as questions,
+signatures, or names of standard library calls, never as rewritten solution bodies.
+
+`aoc review` is different and is the only command that may write code: the puzzle is
+already solved, so the hard rule above does not apply to it, and a complete optimised
+implementation is what is being asked for. Reply with prose and exactly one fenced block:
+
+- the block holds two top-level functions, `part1_optimised`/`part2_optimised`
+  (`part1Optimised`/`part2Optimised` in Kotlin), and nothing else — no `main`;
+- Python: any import goes inside the function that needs it, never at the top of the file;
+  Kotlin: no imports and no package declaration, use fully qualified JDK names;
+- the prose names what was slow or unidiomatic, the complexity before and after, and what
+  the rewrite gives up.
 
 ## Per-language guidance
 
