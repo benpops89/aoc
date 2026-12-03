@@ -38,3 +38,16 @@ fn force_replaces_and_reports() {
         .unwrap()
         .contains("// mine"));
 }
+
+#[test]
+fn test_templates_ship_one_sample_test_only() {
+    let repo = tempfile::tempdir().unwrap();
+    render::scaffold(repo.path(), &Ctx { year: 2026, day: Day::new(1) }, false).unwrap();
+    let py = std::fs::read_to_string(repo.path().join("python/test_day01.py")).unwrap();
+    let kt = std::fs::read_to_string(repo.path().join("kotlin/src/test/kotlin/Day01Test.kt"))
+        .unwrap();
+    assert_eq!(py.matches("def test_").count(), 1);
+    assert_eq!(kt.matches("@Test").count(), 1);
+    assert!(py.contains("# add a boundary case"));
+    assert!(kt.contains("// add a boundary case"));
+}

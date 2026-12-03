@@ -16,5 +16,4 @@ def test_part1_sample(sample: str) -> None:
     assert part1(sample) == "TODO"
 
 
-def test_part1_edge_case() -> None:
-    pytest.skip("add a boundary case from the mentor brief")
+# add a boundary case from the mentor brief here, as another test function.

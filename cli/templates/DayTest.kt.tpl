@@ -1,4 +1,3 @@
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -10,9 +9,5 @@ class Day{{DD}}Test {
         assertEquals("TODO", part1(sample))
     }
 
-    @Test
-    @Ignore
-    fun part1EdgeCase() {
-        // add a boundary case from the mentor brief
-    }
+    // add a boundary case from the mentor brief here, as another test method.
 }
