@@ -23,3 +23,9 @@ def input_text(year: int, day: int) -> str:
 def sample_text(year: int, day: int) -> str:
     path = day_file(year, day, "sample.txt")
     return path.read_text() if path.exists() else ""
+
+
+def sample2_text(year: int, day: int) -> str:
+    """Part Two's sample when AoC shows a different one, otherwise Part One's."""
+    path = day_file(year, day, "sample2.txt")
+    return path.read_text() if path.exists() else sample_text(year, day)

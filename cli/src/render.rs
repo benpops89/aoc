@@ -9,27 +9,57 @@ pub struct Ctx {
     pub day: Day,
     /// The Part 1 answer AoC states for the sample, when it states one.
     pub answer: Option<String>,
+    /// Part Two's answer, once AoC has unlocked it and states one.
+    pub answer2: Option<String>,
 }
 
 impl Ctx {
     pub fn new(year: i32, day: Day) -> Self {
-        Ctx { year, day, answer: None }
+        Ctx { year, day, answer: None, answer2: None }
     }
 
-    pub fn with_answer(year: i32, day: Day, answer: impl Into<String>) -> Self {
-        Ctx { year, day, answer: Some(answer.into()) }
+    pub fn with_answers(
+        year: i32,
+        day: Day,
+        answer: Option<impl Into<String>>,
+        answer2: Option<impl Into<String>>,
+    ) -> Self {
+        Ctx {
+            year,
+            day,
+            answer: answer.map(Into::into),
+            answer2: answer2.map(Into::into),
+        }
     }
 
     /// What the test compares against: a bare number, a quoted string, or `"TODO"`.
     fn answer_literal(&self) -> String {
-        let Some(answer) = self.answer.as_deref().map(str::trim).filter(|a| !a.is_empty()) else {
-            return "\"TODO\"".to_string();
+        literal(self.answer.as_deref())
+    }
+
+    fn answer2_literal(&self) -> String {
+        literal(self.answer2.as_deref())
+    }
+
+    /// The Part Two test, emitted only when its answer is known.
+    fn part_two_test(&self, kotlin: bool) -> String {
+        let Some(answer) = self.answer2.as_deref().map(str::trim).filter(|a| !a.is_empty()) else {
+            return String::new();
         };
-        let digits = answer.strip_prefix('-').unwrap_or(answer);
-        if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
-            answer.to_string()
+        if kotlin {
+            format!(
+                "    @Test\n    fun part2OnTheSample() {{\n        val sample2 = Utils.sample2({year}, {n})\n        if (sample2.isBlank()) return\n        assertEquals({answer}, part2(sample2))\n    }}\n",
+                year = self.year,
+                n = self.day.n(),
+                answer = quote_if_word(answer),
+            )
         } else {
-            format!("\"{}\"", answer.replace('\\', "\\\\").replace('"', "\\\""))
+            format!(
+                "@pytest.fixture\ndef sample2() -> str:\n    text = sample2_text({year}, {n})\n    if not text.strip():\n        pytest.skip(\"no extended sample for this day\")\n    return text\n\n\ndef test_part2_sample(sample2: str) -> None:\n    assert part2(sample2) == {answer}\n\n",
+                year = self.year,
+                n = self.day.n(),
+                answer = quote_if_word(answer),
+            )
         }
     }
 }
@@ -77,6 +107,12 @@ pub fn substitute(template: &str, ctx: &Ctx) -> String {
             (ctx.day.dd(), after)
         } else if let Some(after) = tail.strip_prefix("{{ANSWER}}") {
             (ctx.answer_literal(), after)
+        } else if let Some(after) = tail.strip_prefix("{{ANSWER2}}") {
+            (ctx.answer2_literal(), after)
+        } else if let Some(after) = tail.strip_prefix("{{PART_TWO_TEST}}") {
+            (ctx.part_two_test(false), after)
+        } else if let Some(after) = tail.strip_prefix("{{PART_TWO_TEST_KT}}") {
+            (ctx.part_two_test(true), after)
         } else {
             out.push_str("{{");
             rest = &tail[2..];
@@ -107,14 +143,23 @@ pub fn apply_answer(root: &Path, ctx: &Ctx) -> Result<Vec<PathBuf>, AppError> {
     if ctx.answer.is_none() {
         return Ok(Vec::new());
     }
-    let untouched = Ctx::new(ctx.year, ctx.day);
+    // A file is fair game while it still matches something this CLI itself wrote: plain
+    // `TODO`, Part One seeded, or both seeded. Anything else is the author's.
+    let ours = |body: &str| -> Vec<String> {
+        let candidates = [
+            Ctx::new(ctx.year, ctx.day),
+            Ctx::with_answers(ctx.year, ctx.day, ctx.answer.clone(), None::<String>),
+            Ctx::with_answers(ctx.year, ctx.day, ctx.answer.clone(), ctx.answer2.clone()),
+        ];
+        candidates.iter().map(|candidate| substitute(body, candidate)).collect()
+    };
     let mut written = Vec::new();
     for (body, relative) in TEST_TEMPLATES {
         let target = root.join(substitute(relative, ctx));
         let Ok(current) = std::fs::read_to_string(&target) else {
             continue;
         };
-        if current != substitute(body, &untouched) {
+        if !ours(body).iter().any(|rendered| *rendered == current) {
             continue;
         }
         std::fs::write(&target, substitute(body, ctx))
@@ -149,6 +194,22 @@ pub fn scaffold(root: &Path, ctx: &Ctx, force: bool) -> Result<Scaffold, AppErro
         }
     }
     Ok(scaffold)
+}
+
+fn literal(answer: Option<&str>) -> String {
+    let Some(answer) = answer.map(str::trim).filter(|a| !a.is_empty()) else {
+        return "\"TODO\"".to_string();
+    };
+    quote_if_word(answer)
+}
+
+fn quote_if_word(answer: &str) -> String {
+    let digits = answer.strip_prefix('-').unwrap_or(answer);
+    if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+        answer.to_string()
+    } else {
+        format!("\"{}\"", answer.replace('\\', "\\\\").replace('"', "\\\""))
+    }
 }
 
 #[cfg(test)]

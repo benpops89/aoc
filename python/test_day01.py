@@ -1,7 +1,7 @@
 import pytest
 
-from day01 import part1
-from utils import sample_text
+from day01 import part1, part2
+from utils import sample2_text, sample_text
 
 
 @pytest.fixture
@@ -13,9 +13,8 @@ def sample() -> str:
 
 
 def test_part1_sample(sample: str) -> None:
-    assert part1(sample) == 186276
+    assert part1(sample) == "TODO"
 
-def test_part2_sample(sample: str) -> None:
-    assert part2(sample) == 193050
+
 
 # add a boundary case from the mentor brief here, as another test function.

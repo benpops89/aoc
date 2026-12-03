@@ -213,7 +213,7 @@ fn new_seeds_the_sample_answer_from_the_puzzle() {
         .args(["new", "7"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("expected sample answer 24000"));
+        .stdout(predicate::str::contains("expected sample answers written"));
     assert!(read(repo.path(), "python/test_day07.py").contains("== 24000"));
     assert!(read(repo.path(), "kotlin/src/test/kotlin/Day07Test.kt").contains("assertEquals(24000,"));
 }
@@ -232,4 +232,22 @@ fn the_prompt_is_fetched_even_when_the_session_is_missing() {
         .stderr(predicate::str::contains("AOC_SESSION"));
     assert!(read(repo.path(), "inputs/2026/day07/prompt.md").contains("Day 7"));
     assert!(read(repo.path(), "python/test_day07.py").contains("== 24000"));
+}
+
+#[test]
+fn a_two_part_page_seeds_both_tests_and_the_extended_sample() {
+    let repo = repo_with_mise();
+    let (base, _rx) = stub_sequence(&[input_body(), page_two_parts_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .args(["new", "1"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Part Two unlocked"));
+    let py = read(repo.path(), "python/test_day01.py");
+    assert!(py.contains("assert part1(sample) == 8"));
+    assert!(py.contains("test_part2_sample") && py.contains("== 16"));
+    assert_eq!(read(repo.path(), "inputs/2026/day01/sample2.txt"), "3\n5\n7\n");
 }

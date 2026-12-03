@@ -26,8 +26,10 @@ pub fn part_count(prompt_md: &str) -> usize {
 /// The first code block of the puzzle page, verbatim — the sample input, as AoC shows it.
 pub fn first_code_block(html: &str) -> Option<String> {
     let document = Html::parse_document(html);
-    let with_code = Selector::parse("main article.day-desc pre code").expect("valid selector");
-    let bare_pre = Selector::parse("main article.day-desc pre").expect("valid selector");
+    // Scoped to `pre` rather than `main article.day-desc pre`, so this also works on a
+    // single article's HTML fragment (which is how Part Two's sample is read).
+    let with_code = Selector::parse("pre code").expect("valid selector");
+    let bare_pre = Selector::parse("pre").expect("valid selector");
     let text = document
         .select(&with_code)
         .next()
@@ -71,13 +73,34 @@ mod tests {
     }
 }
 
+/// One answer per article: index 0 is Part One, index 1 Part Two.
+pub fn sample_answers(html: &str) -> Vec<Option<String>> {
+    to_markdown_parts(html).iter().map(|part| sample_answer(part)).collect()
+}
+
+/// One code block per article: Part One's sample, then Part Two's if it shows its own.
+pub fn code_blocks(html: &str) -> Vec<Option<String>> {
+    let document = Html::parse_document(html);
+    let selector = Selector::parse("main article.day-desc").expect("valid selector");
+    document
+        .select(&selector)
+        .map(|article| {
+            let html = article.html();
+            first_code_block(&html)
+        })
+        .collect()
+}
+
 /// The Part 1 answer AoC states for the sample, e.g. "the answer would be `24000`".
 /// Only the first article is read, and only a short, answer-shaped token is accepted —
 /// a wrong guess in the generated test is worse than no guess.
 pub fn sample_answer(prompt_md: &str) -> Option<String> {
+    // A later "--- Part Two ---" divider ends the article; one on the first line is this
+    // article's own title.
     let part_one = prompt_md
-        .split("--- Part ")
-        .next()
+        .match_indices("--- Part ")
+        .find(|(at, _)| prompt_md[..*at].contains('\n'))
+        .map(|(at, _)| &prompt_md[..at])
         .unwrap_or(prompt_md)
         .to_string();
     for marker in ["answer would be", "the answer is", "answer is"] {
@@ -170,6 +193,17 @@ mod answer_tests {
     fn sample_answer_falls_back_to_the_last_number_when_no_sentence_states_it() {
         let md = to_prompt_md(include_str!("../tests/fixtures/day09_arithmetic.html"));
         assert_eq!(sample_answer(&md).as_deref(), Some("11"));
+    }
+
+    #[test]
+    fn each_article_yields_its_own_answer_and_code_block() {
+        let html = include_str!("../tests/fixtures/two_parts.html");
+        let answers = sample_answers(html);
+        assert_eq!(answers[0].as_deref(), Some("8"));
+        assert_eq!(answers[1].as_deref(), Some("16"));
+        let blocks = code_blocks(html);
+        assert_eq!(blocks[0].as_deref(), Some("3\n5\n"));
+        assert_eq!(blocks[1].as_deref(), Some("3\n5\n7\n"));
     }
 
     #[test]

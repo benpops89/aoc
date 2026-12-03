@@ -24,7 +24,7 @@ Cookies). `AOC_LLM_API_KEY` is an `oc_sk_…` key for opencode-go.
 ```bash
 aoc new 1                     # files, input, prompt, sample — no model call
 aoc test 1                    # pytest; the expectation is already AoC's stated sample answer
-aoc run 1                     # the real input, printing just the number to paste in
+aoc run 1                     # the real input: 8, then 16 once part2 exists
 $EDITOR python/day01.py       # kotlin/src/main/kotlin/Day01.kt with --lang kt
 aoc test 1                    # green; on success it reminds you about Part Two
 ```
@@ -32,7 +32,8 @@ aoc test 1                    # green; on success it reminds you about Part Two
 Paste the Part 1 answer into the browser, then:
 
 ```bash
-aoc new 1                     # "Part Two unlocked" — prompt.md now holds both parts
+aoc new 1                     # "Part Two unlocked": prompt.md, sample2.txt and the
+                              # part-two test are added
 aoc mentor 1                  # only when you are stuck: traps, edge cases, signposts
 aoc review 1                  # after solving: prose on stdout, optimised code in
                               # python/day01_review.py or kotlin/.../Day01Review.kt
@@ -51,7 +52,6 @@ files over what is there (and says which ones), leaving `input.txt`, `prompt.md`
 | `--offline` | No network: scaffold only. |
 | `--ai` | Also ask the model for the mentor briefing on `aoc new`. |
 | `--force` | Re-render the day's template files, replacing existing ones. |
-| `--part 1\|2` | Which part `aoc run` prints. Default 1. |
 
 ## Layout
 

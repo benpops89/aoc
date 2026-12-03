@@ -59,13 +59,39 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
                 Ok(html) => {
                     let markdown = prompt::to_prompt_md(&html);
                     write(&cfg.prompt_md(day), &markdown)?;
-                    if let Some(answer) = prompt::sample_answer(&markdown) {
-                        let seeded = Ctx::with_answer(cfg.year, day, answer.clone());
-                        for path in render::apply_answer(&cfg.root, &seeded)? {
+                    let answers = prompt::sample_answers(&html);
+                    let blocks = prompt::code_blocks(&html);
+                    let part1 = answers.first().cloned().flatten();
+                    let part2 = answers.get(1).cloned().flatten();
+                    if let (Some(first), Some(second)) = (
+                        blocks.first().cloned().flatten(),
+                        blocks.get(1).cloned().flatten(),
+                    ) {
+                        if first != second {
+                            write(&cfg.input_dir(day).join("sample2.txt"), &second)?;
+                            println!("sample2.txt written: AoC shows a different sample for Part Two");
+                        }
+                    }
+                    if part1.is_some() || part2.is_some() {
+                        let seeded = Ctx::with_answers(
+                            cfg.year,
+                            day,
+                            part1.clone(),
+                            part2.clone(),
+                        );
+                        let written = render::apply_answer(&cfg.root, &seeded)?;
+                        for path in &written {
                             println!(
-                                "expected sample answer {answer} written into {}",
-                                path.strip_prefix(&cfg.root).unwrap_or(&path).display()
+                                "expected sample answers written into {}",
+                                path.strip_prefix(&cfg.root).unwrap_or(path).display()
                             );
+                        }
+                        if written.is_empty() {
+                            if let Some(answer) = &part2 {
+                                println!(
+                                    "Part Two sample answer is {answer} — add it to the day's test yourself"
+                                );
+                            }
                         }
                     }
                     let parts = prompt::to_markdown_parts(&html).len();

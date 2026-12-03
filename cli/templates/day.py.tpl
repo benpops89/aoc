@@ -16,8 +16,9 @@ def part2(data: str) -> int:
 
 
 if __name__ == "__main__":
-    import sys
-
     raw = input_text({{YEAR}}, {{DAY}})
-    part = sys.argv[1] if len(sys.argv) > 1 else "1"
-    print(part1(raw) if part == "1" else part2(raw))
+    print(part1(raw))
+    try:
+        print(part2(raw))
+    except NotImplementedError:
+        pass  # part 2 is not written yet

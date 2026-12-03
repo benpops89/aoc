@@ -25,4 +25,10 @@ object Utils {
         val path = dayFile(year, day, "sample.txt")
         return if (Files.isRegularFile(path)) Files.readString(path) else ""
     }
+
+    /** Part Two's sample when AoC shows a different one, otherwise Part One's. */
+    fun sample2(year: Int, day: Int): String {
+        val path = dayFile(year, day, "sample2.txt")
+        return if (Files.isRegularFile(path)) Files.readString(path) else sample(year, day)
+    }
 }

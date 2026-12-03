@@ -17,7 +17,7 @@ fn run() -> Result<(), AppError> {
         Command::Review { day } => cmd::review::run(&cfg, day),
         Command::Mentor { day, review } => cmd::mentor::run(&cfg, day, review),
         Command::Sync => cmd::sync::run(&cfg),
-        Command::Run { day, part } => cmd::exec::run(&cfg, day, part),
+        Command::Run { day } => cmd::exec::run(&cfg, day),
         Command::Test { day } => cmd::exec::test(&cfg, day),
         Command::Repl { day } => cmd::exec::repl(&cfg, day),
     }

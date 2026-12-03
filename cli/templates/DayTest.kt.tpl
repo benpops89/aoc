@@ -9,5 +9,6 @@ class Day{{DD}}Test {
         assertEquals({{ANSWER}}, part1(sample))
     }
 
+{{PART_TWO_TEST_KT}}
     // add a boundary case from the mentor brief here, as another test method.
 }

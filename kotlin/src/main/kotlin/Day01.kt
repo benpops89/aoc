@@ -6,6 +6,10 @@ fun part2(input: String): Any = TODO("part 2")
 
 fun main() {
     val raw = Utils.input(2026, 1)
-    println("part 1: " + part1(raw))
-    println("part 2: " + part2(raw))
+    println(part1(raw))
+    try {
+        println(part2(raw))
+    } catch (e: NotImplementedError) {
+        // part 2 is not written yet
+    }
 }
