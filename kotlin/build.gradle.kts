@@ -18,3 +18,9 @@ kotlin {
 tasks.test {
     useJUnitPlatform()
 }
+
+tasks.register<JavaExec>("runDay01") {
+    group = "advent of code"
+    mainClass.set("Day01Kt")
+    classpath = sourceSets["main"].runtimeClasspath
+}
