@@ -1,0 +1,93 @@
+use crate::cli::{Day, Lang};
+use crate::config::Config;
+use crate::error::AppError;
+use crate::mentor;
+
+/// Post-solve: print the model's prose and write its optimised code next to the day, in a
+/// file the harness never builds or collects.
+pub fn run(cfg: &Config, day: Day) -> Result<(), AppError> {
+    let prompt_path = cfg.prompt_md(day);
+    if !prompt_path.is_file() {
+        return Err(AppError::usage(format!(
+            "no prompt.md for day {} — run `aoc new {}` first",
+            day.n(),
+            day.n()
+        )));
+    }
+    let prompt_md = std::fs::read_to_string(&prompt_path)
+        .map_err(|e| AppError::io(format!("cannot read {}", prompt_path.display()), e))?;
+
+    let source_path = source_path(cfg, day);
+    let source = std::fs::read_to_string(&source_path).map_err(|e| {
+        AppError::io(
+            format!(
+                "cannot read {} — run `aoc new {}` first",
+                source_path.display(),
+                day.n()
+            ),
+            e,
+        )
+    })?;
+
+    let reply = mentor::review(cfg, &prompt_md, &source)?;
+    let (prose, code) = mentor::split_review(&reply);
+    if !prose.is_empty() {
+        println!("{prose}");
+    }
+    let Some(code) = code else {
+        return Err(AppError::network(
+            "the review reply had no fenced code block — nothing written",
+        ));
+    };
+
+    let target = review_path(cfg, day);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| AppError::io(format!("cannot create {}", parent.display()), e))?;
+    }
+    std::fs::write(&target, render(cfg, day, &code))
+        .map_err(|e| AppError::io(format!("cannot write {}", target.display()), e))?;
+    println!("review: {}", target.display());
+    Ok(())
+}
+
+fn source_path(cfg: &Config, day: Day) -> std::path::PathBuf {
+    match cfg.lang {
+        Lang::Kt => cfg
+            .kt_dir()
+            .join("src/main/kotlin")
+            .join(format!("Day{}.kt", day.dd())),
+        Lang::Py => cfg.py_dir().join(format!("day{}.py", day.dd())),
+    }
+}
+
+fn review_path(cfg: &Config, day: Day) -> std::path::PathBuf {
+    match cfg.lang {
+        Lang::Kt => cfg
+            .kt_dir()
+            .join("src/main/kotlin")
+            .join(format!("Day{}Review.kt", day.dd())),
+        Lang::Py => cfg.py_dir().join(format!("day{}_review.py", day.dd())),
+    }
+}
+
+/// Header, the model's code, and a `main` so the two files can be run and compared.
+fn render(cfg: &Config, day: Day, code: &str) -> String {
+    let now = chrono::Local::now().format("%Y-%m-%d %H:%M");
+    match cfg.lang {
+        Lang::Py => format!(
+            "# aoc review · day {dd} · Python · {model} · {now}\n\n{code}\n\n\nif __name__ == \"__main__\":\n    from utils import input_text\n\n    raw = input_text({year}, {n})\n    print(\"part 1:\", part1_optimised(raw))\n    print(\"part 2:\", part2_optimised(raw))\n",
+            dd = day.dd(),
+            model = cfg.llm.model,
+            year = cfg.year,
+            n = day.n(),
+        ),
+        Lang::Kt => format!(
+            "// aoc review · day {dd} · Kotlin · {model} · {now}\n\n{code}\n\nfun main() {{\n    val raw = Utils.input({year}, {n})\n    println(\"part 1: \" + part1Optimised(raw))\n    println(\"part 2: \" + part2Optimised(raw))\n}}\n",
+            dd = day.dd(),
+            model = cfg.llm.model,
+            year = cfg.year,
+            n = day.n(),
+        ),
+    }
+}

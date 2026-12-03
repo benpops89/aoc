@@ -117,6 +117,8 @@ pub enum Command {
     Test { day: Day },
     /// Open a REPL for the day.
     Repl { day: Day },
+    /// Post-solve: ask for prose and an optimised rewrite in its own file.
+    Review { day: Day },
     /// Re-run the mentor briefing for an existing prompt.
     Mentor {
         day: Day,
