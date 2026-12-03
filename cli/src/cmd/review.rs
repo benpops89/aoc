@@ -47,6 +47,10 @@ pub fn run(cfg: &Config, day: Day) -> Result<(), AppError> {
     }
     std::fs::write(&target, render(cfg, day, &code))
         .map_err(|e| AppError::io(format!("cannot write {}", target.display()), e))?;
+    if cfg.lang == Lang::Kt {
+        let days = crate::gradle::discover(&cfg.kt_dir())?;
+        crate::gradle::write(&cfg.kt_dir(), &days)?;
+    }
     println!("review: {}", target.display());
     Ok(())
 }

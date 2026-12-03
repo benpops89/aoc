@@ -19,6 +19,18 @@ tasks.test {
     useJUnitPlatform()
 }
 
+sourceSets {
+    main {
+        kotlin.exclude("**/Day*Review.kt")
+    }
+    create("review") {
+        kotlin.srcDir("src/main/kotlin")
+        kotlin.include("**/Day*Review.kt")
+        compileClasspath += sourceSets["main"].output
+        runtimeClasspath += sourceSets["main"].output
+    }
+}
+
 tasks.register<JavaExec>("runDay01") {
     group = "advent of code"
     mainClass.set("Day01Kt")

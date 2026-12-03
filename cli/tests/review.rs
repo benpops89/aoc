@@ -39,7 +39,8 @@ fn review_writes_a_kotlin_file_that_the_build_ignores() {
         .assert()
         .success();
     assert!(read(repo.path(), "kotlin/src/main/kotlin/Day03Review.kt").contains("part1Optimised"));
-    assert!(!read(repo.path(), "kotlin/build.gradle.kts").contains("Day03Review"));
+    assert!(read(repo.path(), "kotlin/build.gradle.kts").contains("runDay03Review"));
+    assert!(read(repo.path(), "kotlin/build.gradle.kts").contains("kotlin.exclude(\"**/Day*Review.kt\")"));
 }
 
 #[test]

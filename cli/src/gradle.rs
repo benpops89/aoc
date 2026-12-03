@@ -13,6 +13,8 @@ pub const JAVA_VERSION: u32 = 21;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DayEntry {
     pub day: Day,
+    /// `Day<dd>Review.kt` exists, so the build gets a task that can run it.
+    pub has_review: bool,
 }
 
 /// Days present as `src/main/kotlin/Day<dd>.kt`, sorted.
@@ -24,6 +26,7 @@ pub fn discover(kt_dir: &Path) -> Result<Vec<DayEntry>, AppError> {
     }
     let listing = std::fs::read_dir(&sources)
         .map_err(|e| AppError::io(format!("cannot read {}", sources.display()), e))?;
+    let mut reviews = Vec::new();
     for item in listing {
         let item = item.map_err(|e| AppError::io(format!("cannot read {}", sources.display()), e))?;
         let name = item.file_name().to_string_lossy().to_string();
@@ -31,13 +34,24 @@ pub fn discover(kt_dir: &Path) -> Result<Vec<DayEntry>, AppError> {
             continue;
         };
         // `Day1.kt` and `DayUtils.kt` are not days; only a 2-digit stem is.
+        if let Some(digits) = stem.strip_suffix("Review") {
+            if digits.len() == 2 && digits.chars().all(|c| c.is_ascii_digit()) {
+                if let Ok(day) = digits.parse::<Day>() {
+                    reviews.push(day);
+                }
+            }
+            continue;
+        }
         if stem.len() != 2 || !stem.chars().all(|c| c.is_ascii_digit()) {
             continue;
         }
         let Ok(day) = stem.parse::<Day>() else {
             continue;
         };
-        days.push(DayEntry { day });
+        days.push(DayEntry { day, has_review: false });
+    }
+    for entry in &mut days {
+        entry.has_review = reviews.contains(&entry.day);
     }
     days.sort_by_key(|entry| entry.day);
     Ok(days)
@@ -56,13 +70,23 @@ pub fn generate(days: &[DayEntry]) -> String {
     out.push_str("repositories {\n    mavenCentral()\n}\n\n");
     out.push_str("dependencies {\n    testImplementation(kotlin(\"test\"))\n}\n\n");
     let _ = writeln!(out, "kotlin {{\n    jvmToolchain({JAVA_VERSION})\n}}\n");
-    out.push_str("tasks.test {\n    useJUnitPlatform()\n}\n");
+    out.push_str("tasks.test {\n    useJUnitPlatform()\n}\n\n");
+    // `aoc review` writes model code next to the day; it must never break the day's own build.
+    out.push_str(
+        "sourceSets {\n    main {\n        kotlin.exclude(\"**/Day*Review.kt\")\n    }\n    create(\"review\") {\n        kotlin.srcDir(\"src/main/kotlin\")\n        kotlin.include(\"**/Day*Review.kt\")\n        compileClasspath += sourceSets[\"main\"].output\n        runtimeClasspath += sourceSets[\"main\"].output\n    }\n}\n",
+    );
     for entry in sorted {
         let dd = entry.day.dd();
         let _ = write!(
             out,
             "\ntasks.register<JavaExec>(\"runDay{dd}\") {{\n    group = \"advent of code\"\n    mainClass.set(\"Day{dd}Kt\")\n    classpath = sourceSets[\"main\"].runtimeClasspath\n}}\n"
         );
+        if entry.has_review {
+            let _ = write!(
+                out,
+                "\ntasks.register<JavaExec>(\"runDay{dd}Review\") {{\n    group = \"advent of code\"\n    mainClass.set(\"Day{dd}ReviewKt\")\n    classpath = sourceSets[\"review\"].runtimeClasspath\n}}\n"
+            );
+        }
     }
     out
 }
