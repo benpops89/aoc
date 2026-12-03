@@ -1,5 +1,8 @@
 """Day 1 of Advent of Code 2026."""
 
+import math
+from collections import Counter
+
 from utils import input_text
 
 
@@ -8,11 +11,11 @@ def parse(data: str) -> list[str]:
 
 
 def part1(data: str) -> int:
-    raise NotImplementedError("part 1")
+    return math.prod([x[0] for x in Counter(map(int, data.split())).most_common(3)])
 
 
 def part2(data: str) -> int:
-    raise NotImplementedError("part 2")
+    return math.prod([x[0] for x in Counter(map(int, data.split())).most_common()[-3:]])
 
 
 if __name__ == "__main__":

@@ -54,3 +54,24 @@ fn system_prompt_points_at_the_per_language_section() {
     assert!(system.contains("Target language: Python"));
     assert!(system.contains("### Python") && system.contains("### Kotlin"));
 }
+
+#[test]
+fn an_empty_reply_is_retried_once() {
+    let empty = r##"{"choices":[{"finish_reason":"length","message":{"role":"assistant","content":""}}]}"##;
+    let good = r##"{"choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"# Brief\nok"}}]}"##;
+    let (base, rx) = support::stub_sequence(&[support::body_response(empty), support::body_response(good)]);
+    let cfg = support::cfg_with_llm(&base, Some("k".into()));
+    let md = mentor::ask(&cfg, "P", None).unwrap().unwrap();
+    assert!(md.contains("ok"));
+    let _first = support::next_request(&rx);
+    let _second = support::next_request(&rx);
+}
+
+#[test]
+fn two_empty_replies_say_the_budget_ran_out() {
+    let empty = r##"{"choices":[{"finish_reason":"length","message":{"role":"assistant","content":""}}]}"##;
+    let (base, _rx) = support::stub_sequence(&[support::body_response(empty), support::body_response(empty)]);
+    let cfg = support::cfg_with_llm(&base, Some("k".into()));
+    let err = mentor::ask(&cfg, "P", None).unwrap_err();
+    assert!(err.to_string().contains("empty reply"));
+}

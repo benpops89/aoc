@@ -16,6 +16,9 @@ Nothing needs the LLM: `aoc new 1 --offline --no-ai` scaffolds a day with no net
 all, and `aoc test 1 --lang py` runs pytest against it. Drop `--offline` once
 `AOC_SESSION` is set and the same command also fetches input, prompt and sample.
 
+`AOC_LLM_MAX_TOKENS` (default 4000) is the mentor's reply budget; raise it if a long
+puzzle keeps coming back truncated.
+
 `AOC_SESSION` is the `session` cookie from adventofcode.com (DevTools → Application →
 Cookies). `AOC_LLM_API_KEY` is an `oc_sk_…` key for opencode-go.
 

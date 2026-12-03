@@ -7,6 +7,7 @@ use crate::error::AppError;
 
 pub const DEFAULT_LLM_BASE_URL: &str = "https://opencode.ai/inference/go/openai/v1";
 pub const DEFAULT_LLM_MODEL: &str = "deepseek-v4.1-flash";
+pub const DEFAULT_LLM_MAX_TOKENS: u32 = 4000;
 pub const DEFAULT_AOC_BASE_URL: &str = "https://adventofcode.com";
 pub const DEFAULT_USER_AGENT: &str = "aoc-cli (github.com/ben/aoc)";
 
@@ -70,6 +71,8 @@ pub struct Llm {
     pub api_key: Option<String>,
     pub base_url: String,
     pub model: String,
+    /// Reply budget; a reasoning model needs headroom or it answers nothing.
+    pub max_tokens: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -118,6 +121,9 @@ impl Config {
                 base_url: lookup("AOC_LLM_BASE_URL")
                     .unwrap_or_else(|| DEFAULT_LLM_BASE_URL.to_string()),
                 model: lookup("AOC_LLM_MODEL").unwrap_or_else(|| DEFAULT_LLM_MODEL.to_string()),
+                max_tokens: lookup("AOC_LLM_MAX_TOKENS")
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(DEFAULT_LLM_MAX_TOKENS),
             },
             root,
         })

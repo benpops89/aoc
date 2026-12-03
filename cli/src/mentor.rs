@@ -24,6 +24,23 @@ pub fn request_body(
     prompt_md: &str,
     review: Option<&str>,
 ) -> serde_json::Value {
+    request_body_with(
+        model,
+        crate::config::DEFAULT_LLM_MAX_TOKENS,
+        lang,
+        prompt_md,
+        review,
+    )
+}
+
+/// The body, with an explicit reply budget.
+pub fn request_body_with(
+    model: &str,
+    max_tokens: u32,
+    lang: Lang,
+    prompt_md: &str,
+    review: Option<&str>,
+) -> serde_json::Value {
     let mut system = String::from(skill());
     system.push_str("\n\nTarget language: ");
     system.push_str(language_directive(lang));
@@ -43,7 +60,7 @@ pub fn request_body(
     }
     serde_json::json!({
         "model": model,
-        "max_tokens": 4000,
+        "max_tokens": max_tokens,
         "messages": [
             { "role": "system", "content": system },
             { "role": "user", "content": user },
@@ -65,6 +82,7 @@ pub fn session_id() -> String {
 /// The model body for a post-solve review: prose, then exactly one code block.
 pub fn review_request(
     model: &str,
+    max_tokens: u32,
     lang: Lang,
     prompt_md: &str,
     source: &str,
@@ -81,7 +99,7 @@ pub fn review_request(
     let user = format!("{prompt_md}\n\n## Current solution\n\n```\n{source}\n```\n");
     serde_json::json!({
         "model": model,
-        "max_tokens": 4000,
+        "max_tokens": max_tokens,
         "messages": [
             { "role": "system", "content": system },
             { "role": "user", "content": user },
@@ -127,7 +145,7 @@ pub fn review(cfg: &Config, prompt_md: &str, source: &str) -> Result<String, App
         .ok_or_else(|| {
             AppError::usage("no AOC_LLM_API_KEY — set it in .env to use the mentor")
         })?;
-    let body = review_request(&cfg.llm.model, cfg.lang, prompt_md, source);
+    let body = review_request(&cfg.llm.model, cfg.llm.max_tokens, cfg.lang, prompt_md, source);
     post(cfg, key, &body)
 }
 
@@ -137,12 +155,28 @@ pub fn ask(cfg: &Config, prompt_md: &str, review: Option<&str>) -> Result<Option
         eprintln!("aoc: mentor skipped — set AOC_LLM_API_KEY in .env to get a briefing");
         return Ok(None);
     };
-    let body = request_body(&cfg.llm.model, cfg.lang, prompt_md, review);
+    let body = request_body_with(&cfg.llm.model, cfg.llm.max_tokens, cfg.lang, prompt_md, review);
     Ok(Some(post(cfg, key, &body)?))
 }
 
-/// One chat-completion round trip; returns the assistant's content.
+/// One round trip, retried once when the model returns no content at all — a reasoning
+/// model can spend its whole budget thinking and answer nothing, which is transient.
 fn post(cfg: &Config, key: &str, body: &serde_json::Value) -> Result<String, AppError> {
+    let first = post_once(cfg, key, body)?;
+    if !first.is_empty() {
+        return Ok(first);
+    }
+    let second = post_once(cfg, key, body)?;
+    if second.is_empty() {
+        return Err(AppError::network(
+            "the model returned an empty reply twice — try again, or raise AOC_LLM_MAX_TOKENS",
+        ));
+    }
+    Ok(second)
+}
+
+/// One chat-completion round trip; returns the assistant's content, which may be empty.
+fn post_once(cfg: &Config, key: &str, body: &serde_json::Value) -> Result<String, AppError> {
     let url = format!("{}/chat/completions", cfg.llm.base_url.trim_end_matches('/'));
     let agent = ureq::Agent::new_with_config(
         ureq::Agent::config_builder()
@@ -168,9 +202,6 @@ fn post(cfg: &Config, key: &str, body: &serde_json::Value) -> Result<String, App
         .unwrap_or_default()
         .trim()
         .to_string();
-    if content.is_empty() {
-        return Err(AppError::network("mentor returned an empty reply"));
-    }
     Ok(content)
 }
 
