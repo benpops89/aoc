@@ -47,39 +47,6 @@ impl fmt::Display for Day {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Part {
-    One,
-    Two,
-}
-
-impl Part {
-    pub fn level(self) -> &'static str {
-        match self {
-            Part::One => "1",
-            Part::Two => "2",
-        }
-    }
-}
-
-impl FromStr for Part {
-    type Err = AppError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.trim() {
-            "1" => Ok(Part::One),
-            "2" => Ok(Part::Two),
-            other => Err(AppError::usage(format!("`{other}` is not a part (1 or 2)"))),
-        }
-    }
-}
-
-impl fmt::Display for Part {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.level())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
     Kt,
     Py,
@@ -147,12 +114,6 @@ pub enum Command {
     Test { day: Day },
     /// Open a REPL for the day.
     Repl { day: Day },
-    /// Submit an answer to Advent of Code.
-    Submit {
-        day: Day,
-        part: Part,
-        answer: String,
-    },
     /// Re-run the mentor briefing for an existing prompt.
     Mentor {
         day: Day,
@@ -183,12 +144,10 @@ mod tests {
     }
 
     #[test]
-    fn part_and_lang_parse() {
-        assert_eq!("2".parse::<Part>().unwrap().level(), "2");
+    fn lang_parses() {
         assert_eq!("py".parse::<Lang>().unwrap().to_string(), "py");
         assert_eq!("kt".parse::<Lang>().unwrap().to_string(), "kt");
         assert!("hs".parse::<Lang>().is_err());
         assert!("rs".parse::<Lang>().is_err());
-        assert!("3".parse::<Part>().is_err());
     }
 }

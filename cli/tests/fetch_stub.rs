@@ -1,6 +1,6 @@
 mod support;
 
-use aoc::cli::{Day, Part};
+use aoc::cli::Day;
 use aoc::fetch;
 
 #[test]
@@ -29,18 +29,6 @@ fn not_unlocked_and_expired_session_are_specific() {
         .unwrap_err();
     assert!(err.to_string().contains("AOC_SESSION"));
     assert_eq!(err.exit_code(), 2);
-}
-
-#[test]
-fn submit_posts_level_and_trimmed_answer() {
-    let (base, rx) = support::stub("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok");
-    fetch::Client::new(base, Some("s".into()), "ua")
-        .submit(2026, Day::new(3), Part::One, "  42  ")
-        .unwrap();
-    let request = rx.recv().unwrap();
-    assert!(request.contains("POST /2026/day/3/answer"));
-    assert!(request.contains("level=1"));
-    assert!(request.contains("answer=42") && !request.contains("answer=%2042"));
 }
 
 #[test]
