@@ -32,11 +32,15 @@ impl Client {
         })
     }
 
-    /// The puzzle page, as HTML — both parts once they are unlocked.
+    /// The puzzle page, as HTML — both parts once they are unlocked. Public: the cookie is
+    /// sent when there is one, and its absence is not an error here.
     pub fn page(&self, year: i32, day: Day) -> Result<String, AppError> {
-        self.get(&format!("/{year}/day/{}", day.n()), day, |missing| {
-            format!("puzzle page for day {missing} is not available")
-        })
+        self.request(
+            &format!("/{year}/day/{}", day.n()),
+            day,
+            self.session.as_deref().filter(|s| !s.is_empty()).map(|s| format!("session={s}")),
+            |missing| format!("puzzle page for day {missing} is not available"),
+        )
     }
 
     fn get(
@@ -46,13 +50,22 @@ impl Client {
         not_found: impl Fn(u8) -> String,
     ) -> Result<String, AppError> {
         let cookie = self.cookie()?;
+        self.request(path, day, Some(cookie), not_found)
+    }
+
+    fn request(
+        &self,
+        path: &str,
+        day: Day,
+        cookie: Option<String>,
+        not_found: impl Fn(u8) -> String,
+    ) -> Result<String, AppError> {
         let url = format!("{}{path}", self.base);
-        let response = self
-            .agent
-            .get(&url)
-            .header("Cookie", &cookie)
-            .header("User-Agent", &self.user_agent)
-            .call();
+        let mut request = self.agent.get(&url).header("User-Agent", &self.user_agent);
+        if let Some(cookie) = &cookie {
+            request = request.header("Cookie", cookie);
+        }
+        let response = request.call();
         let mut response = match response {
             Ok(response) => response,
             Err(ureq::Error::StatusCode(404)) => {

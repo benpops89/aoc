@@ -38,3 +38,11 @@ fn missing_session_names_the_variable() {
         .unwrap_err();
     assert!(err.to_string().contains("AOC_SESSION"));
 }
+
+#[test]
+fn the_puzzle_page_is_public_and_needs_no_cookie() {
+    let (base, rx) = support::stub("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok");
+    let client = fetch::Client::new(base, None, "ua");
+    assert_eq!(client.page(2026, Day::new(1)).unwrap(), "ok");
+    assert!(!rx.recv().unwrap().to_lowercase().contains("cookie:"));
+}

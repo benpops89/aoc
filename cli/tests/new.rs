@@ -73,7 +73,8 @@ fn zero_byte_input_and_whitespace_sample_are_treated_as_missing() {
 
 #[test]
 fn unusable_day_exits_2_with_a_reason() {
-    let (base, _rx) = stub("HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+    let failing = "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+    let (base, _rx) = stub_sequence(&[failing, failing]);
     let repo = repo_with_mise();
     aoc_cmd(repo.path())
         .env("AOC_BASE_URL", base)
@@ -215,4 +216,20 @@ fn new_seeds_the_sample_answer_from_the_puzzle() {
         .stdout(predicate::str::contains("expected sample answer 24000"));
     assert!(read(repo.path(), "python/test_day07.py").contains("== 24000"));
     assert!(read(repo.path(), "kotlin/src/test/kotlin/Day07Test.kt").contains("assertEquals(24000,"));
+}
+
+#[test]
+fn the_prompt_is_fetched_even_when_the_session_is_missing() {
+    let repo = repo_with_mise();
+    let (base, _rx) = stub(page_answer_body());
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_USER_AGENT", "ua")
+        .env_remove("AOC_SESSION")
+        .args(["new", "7"])
+        .assert()
+        .code(2)
+        .stderr(predicate::str::contains("AOC_SESSION"));
+    assert!(read(repo.path(), "inputs/2026/day07/prompt.md").contains("Day 7"));
+    assert!(read(repo.path(), "python/test_day07.py").contains("== 24000"));
 }

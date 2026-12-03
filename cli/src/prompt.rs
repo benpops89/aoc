@@ -86,38 +86,58 @@ pub fn sample_answer(prompt_md: &str) -> Option<String> {
         };
         let rest = &part_one[at + marker.len()..];
         let line = rest.lines().next().unwrap_or(rest);
-        if let Some(token) = backticked(line).or_else(|| emphasised(line)) {
-            if is_answer_shaped(&token) {
-                return Some(token);
+        if let Some(token) = inline_tokens(line).into_iter().find(|t| is_answer_shaped(t)) {
+            return Some(token);
+        }
+    }
+    // No sentence states it. AoC's worked example almost always ends on the value, so take
+    // the last bare number outside the sample block. A wrong seed shows up as a red test.
+    last_number(&part_one)
+}
+
+fn last_number(part_one: &str) -> Option<String> {
+    let mut in_fence = false;
+    let mut last = None;
+    for line in part_one.lines() {
+        if line.trim_start().starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence {
+            continue;
+        }
+        for token in inline_tokens(line) {
+            if is_answer_shaped(&token) && token.chars().all(|c| c.is_ascii_digit()) {
+                last = Some(token);
             }
         }
     }
-    None
+    last
 }
 
-fn backticked(line: &str) -> Option<String> {
-    let start = line.find('`')? + 1;
-    let rest = &line[start..];
-    let end = rest.find('`')?;
-    Some(rest[..end].trim().to_string())
-}
-
-fn emphasised(line: &str) -> Option<String> {
-    // htmd writes `<em>` as `_x_` and `<strong>` as `**x**`; either delimiter will do.
-    for delimiter in ['*', '_'] {
-        let Some(start) = line.find(delimiter) else {
-            continue;
-        };
-        let rest = &line[start + 1..];
-        let Some(end) = rest.find(delimiter) else {
-            continue;
-        };
-        let token = rest[..end].trim().trim_matches('*').trim();
-        if !token.is_empty() {
-            return Some(token.to_string());
+/// Inline spans in the order they appear: `code`, *em* and **strong** all count, because
+/// htmd renders AoC's `<code>`/`<em>` as backticks, `_x_` and `**x**`.
+fn inline_tokens(line: &str) -> Vec<String> {
+    let mut found: Vec<(usize, String)> = Vec::new();
+    for delimiter in ['`', '_', '*'] {
+        let mut rest = line;
+        let mut offset = 0;
+        while let Some(start) = rest.find(delimiter) {
+            let after_start = start + delimiter.len_utf8();
+            let Some(end) = rest[after_start..].find(delimiter) else {
+                break;
+            };
+            let token = rest[after_start..after_start + end].trim();
+            if !token.is_empty() {
+                found.push((offset + start, token.to_string()));
+            }
+            let consumed = after_start + end + delimiter.len_utf8();
+            offset += consumed;
+            rest = &rest[consumed..];
         }
     }
-    None
+    found.sort_by_key(|(at, _)| *at);
+    found.into_iter().map(|(_, token)| token).collect()
 }
 
 fn is_answer_shaped(token: &str) -> bool {
@@ -144,6 +164,12 @@ mod answer_tests {
     fn sample_answer_reads_an_italic_word() {
         let md = to_prompt_md(include_str!("../tests/fixtures/day08_word_answer.html"));
         assert_eq!(sample_answer(&md).as_deref(), Some("mzfs"));
+    }
+
+    #[test]
+    fn sample_answer_falls_back_to_the_last_number_when_no_sentence_states_it() {
+        let md = to_prompt_md(include_str!("../tests/fixtures/day09_arithmetic.html"));
+        assert_eq!(sample_answer(&md).as_deref(), Some("11"));
     }
 
     #[test]

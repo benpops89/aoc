@@ -39,7 +39,8 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
         );
     }
 
-    let mut failure: Option<AppError> = None;
+    let mut input_failure: Option<AppError> = None;
+    let mut page_failure: Option<AppError> = None;
     if !cfg.offline {
         let client = fetch::Client::new(
             cfg.aoc_base.clone(),
@@ -49,10 +50,11 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
         if is_blank(&cfg.input_txt(day)) {
             match client.input(cfg.year, day) {
                 Ok(text) => write(&cfg.input_txt(day), &text)?,
-                Err(err) => failure = Some(err),
+                Err(err) => input_failure = Some(err),
             }
         }
-        if failure.is_none() {
+        // The page is public, so it is fetched even when the input call failed.
+        {
             match client.page(cfg.year, day) {
                 Ok(html) => {
                     let markdown = prompt::to_prompt_md(&html);
@@ -79,7 +81,7 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
                         }
                     }
                 }
-                Err(err) => failure = Some(err),
+                Err(err) => page_failure = Some(err),
             }
         }
     }
@@ -103,14 +105,15 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
     if !cfg.offline {
         let unusable = is_blank(&cfg.input_txt(day)) || is_blank(&cfg.prompt_md(day));
         if unusable {
-            return Err(failure.unwrap_or_else(|| {
+            // Prefer the input error: it names what to fix (the session), not the symptom.
+            return Err(input_failure.or(page_failure).unwrap_or_else(|| {
                 AppError::network(format!(
                     "day {} is not usable — no input.txt or prompt.md",
                     day.n()
                 ))
             }));
         }
-        if let Some(err) = failure {
+        if let Some(err) = input_failure.or(page_failure) {
             eprintln!("aoc: warning: {err} (day {} already has its files)", day.n());
         }
     }
