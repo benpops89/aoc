@@ -18,6 +18,11 @@ pub fn to_prompt_md(html: &str) -> String {
     to_markdown_parts(html).join("\n\n")
 }
 
+/// How many parts the Markdown holds: one until Part Two appears.
+pub fn part_count(prompt_md: &str) -> usize {
+    1 + prompt_md.matches("--- Part ").count()
+}
+
 /// The first code block of the puzzle page, verbatim — the sample input, as AoC shows it.
 pub fn first_code_block(html: &str) -> Option<String> {
     let document = Html::parse_document(html);
@@ -48,6 +53,16 @@ mod tests {
     fn first_code_block_is_the_sample_verbatim() {
         let sample = first_code_block(include_str!("../tests/fixtures/day01.html")).unwrap();
         assert_eq!(sample, "1\n2\n");
+    }
+
+    #[test]
+    fn part_count_reads_the_heading_tags() {
+        assert_eq!(part_count("## --- Day 1: X ---\n\ntext"), 1);
+        assert_eq!(
+            part_count("## --- Day 1: X ---\n\ntext\n\n## --- Part Two ---\n\nmore"),
+            2
+        );
+        assert_eq!(part_count(""), 1);
     }
 
     #[test]

@@ -56,6 +56,12 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
             match client.page(cfg.year, day) {
                 Ok(html) => {
                     write(&cfg.prompt_md(day), &prompt::to_prompt_md(&html))?;
+                    let parts = prompt::to_markdown_parts(&html).len();
+                    if parts >= 2 {
+                        println!("Part Two unlocked — prompt.md updated");
+                    } else {
+                        println!("Part One only — AoC hasn't accepted Part 1 yet");
+                    }
                     if is_blank(&sample) {
                         if let Some(block) = prompt::first_code_block(&html) {
                             write(&sample, &block)?;

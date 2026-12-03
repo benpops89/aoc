@@ -186,3 +186,17 @@ fn force_rewrites_templates_but_not_inputs() {
     assert!(!read(repo.path(), "kotlin/src/main/kotlin/Day01.kt").contains("// solved"));
     assert_eq!(read(repo.path(), "inputs/2026/day01/sample.txt"), "KEEP");
 }
+
+#[test]
+fn new_reports_which_parts_the_page_offers() {
+    let repo = repo_with_mise();
+    let (base, _rx) = stub_sequence(&[input_body(), page_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .args(["new", "1"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Part Two unlocked"));
+}

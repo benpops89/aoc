@@ -10,7 +10,17 @@ pub fn run(cfg: &Config, day: Day) -> Result<(), AppError> {
 
 pub fn test(cfg: &Config, day: Day) -> Result<(), AppError> {
     ensure_source(cfg, day)?;
-    execute(cfg, day, Task::Test)
+    execute(cfg, day, Task::Test)?;
+    let prompt = cfg.prompt_md(day);
+    if let Ok(markdown) = std::fs::read_to_string(&prompt) {
+        if crate::prompt::part_count(&markdown) == 1 {
+            eprintln!(
+                "tests pass — if AoC accepted Part 1, run `aoc new {}` for Part Two",
+                day.n()
+            );
+        }
+    }
+    Ok(())
 }
 
 pub fn repl(cfg: &Config, day: Day) -> Result<(), AppError> {

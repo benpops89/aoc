@@ -1,3 +1,5 @@
+use predicates::prelude::*;
+
 mod support;
 
 use support::*;
@@ -75,6 +77,36 @@ fn a_missing_day_source_is_refused_without_spawning_gradle() {
         .args(["run", "9"])
         .assert()
         .code(1)
-        .stderr(predicates::prelude::predicate::str::contains("aoc new 9"));
+        .stderr(predicate::str::contains("aoc new 9"));
     assert!(!log.exists(), "gradle must not run for a day with no source");
+}
+
+#[test]
+fn passing_tests_nudge_towards_part_two() {
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path()).args(["new", "4", "--offline"]).assert().success();
+    std::fs::create_dir_all(repo.path().join("inputs/2026/day04")).unwrap();
+    std::fs::write(
+        repo.path().join("inputs/2026/day04/prompt.md"),
+        "## --- Day 4: X ---\n\ntext",
+    )
+    .unwrap();
+    fake_program(repo.path(), "gradle", &repo.path().join("calls.log"));
+    aoc_with_fake_path(repo.path(), repo.path())
+        .args(["test", "4"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("run `aoc new 4`"));
+}
+
+#[test]
+fn a_day_with_no_prompt_gets_no_nudge() {
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path()).args(["new", "5", "--offline"]).assert().success();
+    fake_program(repo.path(), "gradle", &repo.path().join("calls.log"));
+    aoc_with_fake_path(repo.path(), repo.path())
+        .args(["test", "5"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("aoc new").not());
 }
