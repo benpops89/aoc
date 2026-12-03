@@ -13,7 +13,7 @@ use crate::render::{self, Ctx};
 /// failure never leaves a half-created day; the exit code reports whether the day is
 /// usable, not how much work was attempted.
 pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError> {
-    let ctx = Ctx { year: cfg.year, day };
+    let ctx = Ctx::new(cfg.year, day);
     let input_dir = cfg.input_dir(day);
     std::fs::create_dir_all(&input_dir)
         .map_err(|e| AppError::io(format!("cannot create {}", input_dir.display()), e))?;
@@ -55,7 +55,17 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
         if failure.is_none() {
             match client.page(cfg.year, day) {
                 Ok(html) => {
-                    write(&cfg.prompt_md(day), &prompt::to_prompt_md(&html))?;
+                    let markdown = prompt::to_prompt_md(&html);
+                    write(&cfg.prompt_md(day), &markdown)?;
+                    if let Some(answer) = prompt::sample_answer(&markdown) {
+                        let seeded = Ctx::with_answer(cfg.year, day, answer.clone());
+                        for path in render::apply_answer(&cfg.root, &seeded)? {
+                            println!(
+                                "expected sample answer {answer} written into {}",
+                                path.strip_prefix(&cfg.root).unwrap_or(&path).display()
+                            );
+                        }
+                    }
                     let parts = prompt::to_markdown_parts(&html).len();
                     if parts >= 2 {
                         println!("Part Two unlocked — prompt.md updated");

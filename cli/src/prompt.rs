@@ -70,3 +70,85 @@ mod tests {
         assert!(first_code_block(include_str!("../tests/fixtures/day05_nocode.html")).is_none());
     }
 }
+
+/// The Part 1 answer AoC states for the sample, e.g. "the answer would be `24000`".
+/// Only the first article is read, and only a short, answer-shaped token is accepted —
+/// a wrong guess in the generated test is worse than no guess.
+pub fn sample_answer(prompt_md: &str) -> Option<String> {
+    let part_one = prompt_md
+        .split("--- Part ")
+        .next()
+        .unwrap_or(prompt_md)
+        .to_string();
+    for marker in ["answer would be", "the answer is", "answer is"] {
+        let Some(at) = part_one.to_lowercase().find(marker) else {
+            continue;
+        };
+        let rest = &part_one[at + marker.len()..];
+        let line = rest.lines().next().unwrap_or(rest);
+        if let Some(token) = backticked(line).or_else(|| emphasised(line)) {
+            if is_answer_shaped(&token) {
+                return Some(token);
+            }
+        }
+    }
+    None
+}
+
+fn backticked(line: &str) -> Option<String> {
+    let start = line.find('`')? + 1;
+    let rest = &line[start..];
+    let end = rest.find('`')?;
+    Some(rest[..end].trim().to_string())
+}
+
+fn emphasised(line: &str) -> Option<String> {
+    // htmd writes `<em>` as `_x_` and `<strong>` as `**x**`; either delimiter will do.
+    for delimiter in ['*', '_'] {
+        let Some(start) = line.find(delimiter) else {
+            continue;
+        };
+        let rest = &line[start + 1..];
+        let Some(end) = rest.find(delimiter) else {
+            continue;
+        };
+        let token = rest[..end].trim().trim_matches('*').trim();
+        if !token.is_empty() {
+            return Some(token.to_string());
+        }
+    }
+    None
+}
+
+fn is_answer_shaped(token: &str) -> bool {
+    if token.is_empty() || token.len() > 32 || token.contains(char::is_whitespace) {
+        return false;
+    }
+    let digits = token.strip_prefix('-').unwrap_or(token);
+    !digits.is_empty()
+        && digits.chars().all(|c| c.is_ascii_digit())
+        || token.chars().all(|c| c.is_ascii_alphanumeric())
+}
+
+#[cfg(test)]
+mod answer_tests {
+    use super::*;
+
+    #[test]
+    fn sample_answer_reads_the_stated_part_one_answer() {
+        let md = to_prompt_md(include_str!("../tests/fixtures/day07_answer.html"));
+        assert_eq!(sample_answer(&md).as_deref(), Some("24000"));
+    }
+
+    #[test]
+    fn sample_answer_reads_an_italic_word() {
+        let md = to_prompt_md(include_str!("../tests/fixtures/day08_word_answer.html"));
+        assert_eq!(sample_answer(&md).as_deref(), Some("mzfs"));
+    }
+
+    #[test]
+    fn sample_answer_is_none_when_part_one_states_no_answer() {
+        let md = to_prompt_md(include_str!("../tests/fixtures/day01.html"));
+        assert!(sample_answer(&md).is_none());
+    }
+}

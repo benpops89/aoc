@@ -302,6 +302,12 @@ Decisions taken after the first Kotlin day, from walking through an actual eveni
 - **`aoc new --force`** re-renders the four template files over whatever is there and prints
   each path it replaced. It never touches `input.txt`, `prompt.md` or `sample.txt`, which
   have their own rules (fetch-if-missing, always-refetch, fill-if-empty).
+- **The sample assertion is seeded with AoC's own answer.** When the Part 1 description states
+  it ("the answer would be `24000`", "the answer is *mzfs*"), `aoc new` reads it out of the
+  prompt and writes it into both test files, so the first `aoc test` is a real check rather
+  than `== "TODO"`. It only ever touches a test file that is still byte-identical to what
+  `scaffold` wrote, and only accepts a short, answer-shaped token — otherwise it leaves
+  `"TODO"` in place. Part 2 is not seeded: its sample is often different.
 - **Templates ship without an edge-case placeholder.** Both languages keep the sample test
   and one comment saying where a boundary case goes. Edge cases come from the mentor brief
   when the author wants them, not as skipped tests on day one.

@@ -6,7 +6,7 @@ class Day{{DD}}Test {
     fun part1OnTheSample() {
         val sample = Utils.sample({{YEAR}}, {{DAY}})
         if (sample.isBlank()) return // paste the sample into inputs/{{YEAR}}/day{{DD}}/sample.txt
-        assertEquals("TODO", part1(sample))
+        assertEquals({{ANSWER}}, part1(sample))
     }
 
     // add a boundary case from the mentor brief here, as another test method.

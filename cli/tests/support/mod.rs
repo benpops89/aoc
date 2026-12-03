@@ -105,6 +105,10 @@ pub fn input_body() -> &'static str {
     body_response("1\n2\n")
 }
 
+pub fn page_answer_body() -> &'static str {
+    body_response(include_str!("../fixtures/day07_answer.html"))
+}
+
 pub fn page_body() -> &'static str {
     body_response(include_str!("../fixtures/day01.html"))
 }

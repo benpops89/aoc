@@ -200,3 +200,19 @@ fn new_reports_which_parts_the_page_offers() {
         .success()
         .stdout(predicate::str::contains("Part Two unlocked"));
 }
+
+#[test]
+fn new_seeds_the_sample_answer_from_the_puzzle() {
+    let repo = repo_with_mise();
+    let (base, _rx) = stub_sequence(&[input_body(), page_answer_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .args(["new", "7"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("expected sample answer 24000"));
+    assert!(read(repo.path(), "python/test_day07.py").contains("== 24000"));
+    assert!(read(repo.path(), "kotlin/src/test/kotlin/Day07Test.kt").contains("assertEquals(24000,"));
+}

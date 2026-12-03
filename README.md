@@ -23,7 +23,7 @@ Cookies). `AOC_LLM_API_KEY` is an `oc_sk_…` key for opencode-go.
 
 ```bash
 aoc new 1                     # files, input, prompt, sample — no model call
-aoc test 1                    # pytest: red at first, the sample test asserts "TODO"
+aoc test 1                    # pytest; the expectation is already AoC's stated sample answer
 $EDITOR python/day01.py       # kotlin/src/main/kotlin/Day01.kt with --lang kt
 aoc test 1                    # green; on success it reminds you about Part Two
 ```
