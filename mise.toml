@@ -20,5 +20,8 @@ _.python.venv = { path = "python/.venv", create = true }
 [tasks.build-cli]
 run = "cargo build --release --manifest-path cli/Cargo.toml"
 
+[tasks.install-py]
+run = "python/.venv/bin/python -m ensurepip --upgrade && python/.venv/bin/python -m pip install -q pytest"
+
 [tasks.test-cli]
 run = "cargo test --manifest-path cli/Cargo.toml"

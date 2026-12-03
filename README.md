@@ -9,7 +9,12 @@ fetches the puzzle, briefs an LLM mentor without spoiling it, and runs your test
 mise install          # rust, python, java 21, gradle, kotlin
 mise run build-cli    # builds cli/target/release/aoc and puts it on PATH in this repo
 cp .env.example .env  # then paste AOC_SESSION and AOC_LLM_API_KEY
+mise run install-py   # pytest into python/.venv (uv venvs ship without pip)
 ```
+
+Nothing needs the LLM: `aoc new 1 --offline --no-ai` scaffolds a day with no network at
+all, and `aoc test 1 --lang py` runs pytest against it. Drop `--offline` once
+`AOC_SESSION` is set and the same command also fetches input, prompt and sample.
 
 `AOC_SESSION` is the `session` cookie from adventofcode.com (DevTools → Application →
 Cookies). `AOC_LLM_API_KEY` is an `oc_sk_…` key for opencode-go.
