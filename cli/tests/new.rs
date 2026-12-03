@@ -24,7 +24,7 @@ fn new_fetches_input_prompt_and_sample() {
         .env("AOC_SESSION", "s")
         .env("AOC_USER_AGENT", "ua")
         .env("AOC_LLM_API_KEY", "k")
-        .args(["new", "1"])
+        .args(["new", "1", "--ai"])
         .assert()
         .success();
     assert_eq!(read(repo.path(), "inputs/2026/day01/input.txt"), "1\n2\n");
@@ -64,7 +64,7 @@ fn zero_byte_input_and_whitespace_sample_are_treated_as_missing() {
         .env("AOC_SESSION", "s")
         .env("AOC_USER_AGENT", "ua")
         .env("AOC_LLM_API_KEY", "k")
-        .args(["new", "1"])
+        .args(["new", "1", "--ai"])
         .assert()
         .success();
     assert_eq!(read(repo.path(), "inputs/2026/day01/input.txt"), "1\n2\n");
@@ -79,7 +79,7 @@ fn unusable_day_exits_2_with_a_reason() {
         .env("AOC_BASE_URL", base)
         .env("AOC_SESSION", "s")
         .env("AOC_USER_AGENT", "ua")
-        .args(["new", "3", "--no-ai"])
+        .args(["new", "3"])
         .assert()
         .code(2)
         .stderr(predicate::str::contains("AOC_SESSION"));
@@ -97,7 +97,7 @@ fn already_fetched_day_survives_a_network_blip() {
         .env("AOC_BASE_URL", base)
         .env("AOC_SESSION", "s")
         .env("AOC_USER_AGENT", "ua")
-        .args(["new", "3", "--no-ai"])
+        .args(["new", "3"])
         .assert()
         .success();
 }
@@ -112,7 +112,7 @@ fn mentor_failure_warns_but_succeeds() {
         .env("AOC_USER_AGENT", "ua")
         .env("AOC_LLM_API_KEY", "k")
         .env("AOC_LLM_BASE_URL", "http://127.0.0.1:1")
-        .args(["new", "1"])
+        .args(["new", "1", "--ai"])
         .assert()
         .success()
         .stderr(predicate::str::contains("mentor"));
@@ -134,4 +134,55 @@ fn offline_new_never_calls_the_mentor() {
         rx.recv_timeout(std::time::Duration::from_millis(500)).is_err(),
         "an offline run must not call the mentor"
     );
+}
+
+#[test]
+fn new_does_not_call_the_model_by_default() {
+    let repo = repo_with_mise();
+    // A third canned reply is waiting for the model; today the mentor takes it and
+    // writes mentor.md, which is exactly what this test forbids.
+    let (base, _rx) = stub_sequence(&[input_body(), page_body(), llm_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base.clone())
+        .env("AOC_LLM_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .env("AOC_LLM_API_KEY", "k")
+        .args(["new", "1"])
+        .assert()
+        .success();
+    assert!(!repo.path().join("inputs/2026/day01/mentor.md").exists());
+}
+
+#[test]
+fn new_with_ai_writes_the_mentor_brief() {
+    let repo = repo_with_mise();
+    let (base, _rx) = stub_sequence(&[input_body(), page_body(), llm_body()]);
+    aoc_cmd(repo.path())
+        .env("AOC_BASE_URL", base.clone())
+        .env("AOC_LLM_BASE_URL", base)
+        .env("AOC_SESSION", "s")
+        .env("AOC_USER_AGENT", "ua")
+        .env("AOC_LLM_API_KEY", "k")
+        .args(["new", "1", "--ai"])
+        .assert()
+        .success();
+    assert!(read(repo.path(), "inputs/2026/day01/mentor.md").contains("# Day 01 mentor"));
+}
+
+#[test]
+fn force_rewrites_templates_but_not_inputs() {
+    let repo = repo_with_mise();
+    aoc_cmd(repo.path()).args(["new", "1", "--offline"]).assert().success();
+    std::fs::write(repo.path().join("kotlin/src/main/kotlin/Day01.kt"), "// solved").unwrap();
+    std::fs::write(repo.path().join("inputs/2026/day01/sample.txt"), "KEEP").unwrap();
+    aoc_cmd(repo.path())
+        .args(["new", "1", "--offline", "--force"])
+        .assert()
+        .success()
+        .stdout(
+            predicate::str::contains("replaced").and(predicate::str::contains("Day01.kt")),
+        );
+    assert!(!read(repo.path(), "kotlin/src/main/kotlin/Day01.kt").contains("// solved"));
+    assert_eq!(read(repo.path(), "inputs/2026/day01/sample.txt"), "KEEP");
 }

@@ -12,7 +12,7 @@ use crate::render::{self, Ctx};
 /// Scaffold the day, then fetch what AoC has. Scaffolding happens first, so a network
 /// failure never leaves a half-created day; the exit code reports whether the day is
 /// usable, not how much work was attempted.
-pub fn run(cfg: &Config, day: Day, no_ai: bool) -> Result<(), AppError> {
+pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError> {
     let ctx = Ctx { year: cfg.year, day };
     let input_dir = cfg.input_dir(day);
     std::fs::create_dir_all(&input_dir)
@@ -22,15 +22,22 @@ pub fn run(cfg: &Config, day: Day, no_ai: bool) -> Result<(), AppError> {
         write(&sample, "")?;
     }
 
-    let scaffold = render::scaffold(&cfg.root, &ctx)?;
+    let scaffold = render::scaffold(&cfg.root, &ctx, force)?;
     let days = gradle::discover(&cfg.kt_dir())?;
     gradle::write(&cfg.kt_dir(), &days)?;
     println!(
-        "day {}: {} file(s) created, {} already there",
+        "day {}: {} file(s) created, {} replaced, {} already there",
         day.dd(),
         scaffold.created.len(),
+        scaffold.replaced.len(),
         scaffold.skipped.len()
     );
+    for path in &scaffold.replaced {
+        println!(
+            "replaced {}",
+            path.strip_prefix(&cfg.root).unwrap_or(path).display()
+        );
+    }
 
     let mut failure: Option<AppError> = None;
     if !cfg.offline {
@@ -61,7 +68,7 @@ pub fn run(cfg: &Config, day: Day, no_ai: bool) -> Result<(), AppError> {
         }
     }
 
-    if !cfg.offline && !no_ai && !is_blank(&cfg.prompt_md(day)) {
+    if !cfg.offline && ai && !is_blank(&cfg.prompt_md(day)) {
         let prompt_md = std::fs::read_to_string(cfg.prompt_md(day))
             .map_err(|e| AppError::io("cannot read prompt.md", e))?;
         match mentor::ask(cfg, &prompt_md, None) {

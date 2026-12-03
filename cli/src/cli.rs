@@ -101,12 +101,15 @@ pub struct Global {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Scaffold a day: files, input, prompt, mentor brief.
+    /// Scaffold or refresh a day: files, input, prompt, sample.
     New {
         day: Day,
-        /// Skip the LLM mentor briefing.
+        /// Also ask the model for a mentor briefing (mentor.md).
         #[arg(long)]
-        no_ai: bool,
+        ai: bool,
+        /// Re-render the day's template files, replacing whatever is there.
+        #[arg(long)]
+        force: bool,
     },
     /// Run the day's solution.
     Run { day: Day },

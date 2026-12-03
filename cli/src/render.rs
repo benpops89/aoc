@@ -13,6 +13,7 @@ pub struct Ctx {
 #[derive(Debug, Default)]
 pub struct Scaffold {
     pub created: Vec<PathBuf>,
+    pub replaced: Vec<PathBuf>,
     pub skipped: Vec<PathBuf>,
 }
 
@@ -61,12 +62,14 @@ pub fn substitute(template: &str, ctx: &Ctx) -> String {
     out
 }
 
-/// Write every missing day file under `root`. Existing files are never touched.
-pub fn scaffold(root: &Path, ctx: &Ctx) -> Result<Scaffold, AppError> {
+/// Write every missing day file under `root`. Existing files are kept unless `force`,
+/// in which case the templates are written over them and recorded in `replaced`.
+pub fn scaffold(root: &Path, ctx: &Ctx, force: bool) -> Result<Scaffold, AppError> {
     let mut scaffold = Scaffold::default();
     for (body, relative) in TEMPLATES {
         let target = root.join(substitute(relative, ctx));
-        if target.exists() {
+        let existed = target.exists();
+        if existed && !force {
             scaffold.skipped.push(target);
             continue;
         }
@@ -77,7 +80,11 @@ pub fn scaffold(root: &Path, ctx: &Ctx) -> Result<Scaffold, AppError> {
         }
         std::fs::write(&target, substitute(body, ctx))
             .map_err(|e| AppError::io(format!("cannot write {}", target.display()), e))?;
-        scaffold.created.push(target);
+        if existed {
+            scaffold.replaced.push(target);
+        } else {
+            scaffold.created.push(target);
+        }
     }
     Ok(scaffold)
 }
