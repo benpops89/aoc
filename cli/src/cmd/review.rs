@@ -33,6 +33,10 @@ pub fn run(cfg: &Config, day: Day) -> Result<(), AppError> {
     let (prose, code) = mentor::split_review(&reply);
     if !prose.is_empty() {
         println!("{prose}");
+        let notes = cfg.input_dir(day).join("review.md");
+        std::fs::write(&notes, note_body(cfg, day, &prose))
+            .map_err(|e| AppError::io(format!("cannot write {}", notes.display()), e))?;
+        println!("notes: {}", notes.display());
     }
     let Some(code) = code else {
         return Err(AppError::network(
@@ -73,6 +77,21 @@ fn review_path(cfg: &Config, day: Day) -> std::path::PathBuf {
             .join(format!("Day{}Review.kt", day.dd())),
         Lang::Py => cfg.py_dir().join(format!("day{}_review.py", day.dd())),
     }
+}
+
+/// `review.md`: the prose, with the same header the code file gets.
+fn note_body(cfg: &Config, day: Day, prose: &str) -> String {
+    let now = chrono::Local::now().format("%Y-%m-%d %H:%M");
+    format!(
+        "# Day {dd} review\n\n{year} · {lang} · {model} · {now}\n\n{prose}\n",
+        dd = day.dd(),
+        year = cfg.year,
+        lang = match cfg.lang {
+            Lang::Kt => "Kotlin",
+            Lang::Py => "Python",
+        },
+        model = cfg.llm.model,
+    )
 }
 
 /// Header, the model's code, and a `main` so the two files can be run and compared.

@@ -330,7 +330,8 @@ Decisions taken after the first Kotlin day, from walking through an actual eveni
   (`part1_optimised`/`part2_optimised`, Kotlin `part1Optimised`/`part2Optimised`, no imports,
   fully-qualified JDK names), and a CLI-generated `main` that prints both parts so the two
   files can be run and compared. `gradle::discover` ignores `Day<dd>Review.kt` and pytest
-  ignores `day<dd>_review.py`, so neither enters the build or the suite. No code block in
+  ignores `day<dd>_review.py`, so neither enters the build or the suite. The prose is also
+  kept, in `inputs/<year>/day<dd>/review.md`, next to `mentor.md`. No code block in
   the reply is an error (exit 2), not a silent success.
 - **The anti-spoiler rule stays tied to the command**: `mentor` never emits solution code;
   `review` is the only place that may rewrite one, because its whole premise is that the

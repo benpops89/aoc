@@ -38,8 +38,9 @@ Paste the Part 1 answer into the browser, then:
 aoc new 1                     # "Part Two unlocked": prompt.md, sample2.txt and the
                               # part-two test are added
 aoc mentor 1                  # only when you are stuck: traps, edge cases, signposts
-aoc review 1                  # after solving: prose on stdout, optimised code in
-                              # python/day01_review.py or kotlin/.../Day01Review.kt
+aoc review 1                  # after solving: prose in inputs/<year>/day<dd>/review.md,
+                              # optimised code in python/day01_review.py
+                              # (kotlin/.../Day01Review.kt with --lang kt)
 ```
 
 Nothing is submitted from the CLI. `aoc new --force` re-renders the day's four template
