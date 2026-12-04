@@ -38,7 +38,7 @@ fn the_review_prose_is_kept_next_to_the_day() {
         .args(["review", "1", "--lang", "py"])
         .assert()
         .success();
-    let prose = read(repo.path(), "inputs/2026/day01/review.md");
+    let prose = read(repo.path(), "python/day01_review.md");
     assert!(prose.contains("# Day 01 review"));
     assert!(prose.contains("O(n²)") || prose.contains("lookup"));
 }
@@ -57,6 +57,7 @@ fn review_writes_a_kotlin_file_that_the_build_ignores() {
         .assert()
         .success();
     assert!(read(repo.path(), "kotlin/src/main/kotlin/Day03Review.kt").contains("part1Optimised"));
+    assert!(read(repo.path(), "kotlin/src/main/kotlin/Day03Review.md").contains("# Day 03 review"));
     assert!(read(repo.path(), "kotlin/build.gradle.kts").contains("runDay03Review"));
     assert!(read(repo.path(), "kotlin/build.gradle.kts").contains("kotlin.exclude(\"**/Day*Review.kt\")"));
 }

@@ -145,8 +145,27 @@ impl Config {
         self.input_dir(day).join("prompt.md")
     }
 
+    /// The mentor brief for the active language, beside that language's code: the brief
+    /// names modules and idioms, so Python's and Kotlin's are different documents.
     pub fn mentor_md(&self, day: Day) -> PathBuf {
-        self.input_dir(day).join("mentor.md")
+        match self.lang {
+            Lang::Kt => self
+                .kt_dir()
+                .join("src/main/kotlin")
+                .join(format!("Day{}Mentor.md", day.dd())),
+            Lang::Py => self.py_dir().join(format!("day{}_mentor.md", day.dd())),
+        }
+    }
+
+    /// The review prose for the active language, beside the review's code file.
+    pub fn review_md(&self, day: Day) -> PathBuf {
+        match self.lang {
+            Lang::Kt => self
+                .kt_dir()
+                .join("src/main/kotlin")
+                .join(format!("Day{}Review.md", day.dd())),
+            Lang::Py => self.py_dir().join(format!("day{}_review.md", day.dd())),
+        }
     }
 
     pub fn kt_dir(&self) -> PathBuf {

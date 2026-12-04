@@ -25,7 +25,7 @@ fn mentor_rewrites_mentor_md_from_existing_prompt() {
         .args(["mentor", "2"])
         .assert()
         .success();
-    assert!(read(repo.path(), "inputs/2026/day02/mentor.md").contains("Grid constraints"));
+    assert!(read(repo.path(), "python/day02_mentor.md").contains("Grid constraints"));
 }
 
 #[test]

@@ -120,7 +120,7 @@ pub fn run(cfg: &Config, day: Day, ai: bool, force: bool) -> Result<(), AppError
                 let now = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
                 let md = mentor::with_header(cfg.year, day, cfg.lang, &cfg.llm.model, &now, &body);
                 let path = cfg.mentor_md(day);
-                write(&path, &md)?;
+                crate::cmd::write_note(&path, &md)?;
                 println!("mentor: {}", path.display());
             }
             Ok(None) => {}

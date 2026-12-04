@@ -43,8 +43,7 @@ pub fn run(cfg: &Config, day: Day, review: bool) -> Result<(), AppError> {
             let now = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
             let markdown = mentor::with_header(cfg.year, day, cfg.lang, &cfg.llm.model, &now, &body);
             let path = cfg.mentor_md(day);
-            std::fs::write(&path, markdown)
-                .map_err(|e| AppError::io(format!("cannot write {}", path.display()), e))?;
+            crate::cmd::write_note(&path, &markdown)?;
             println!("mentor: {}", path.display());
         }
         None => println!("mentor skipped — no AOC_LLM_API_KEY"),

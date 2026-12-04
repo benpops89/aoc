@@ -30,7 +30,7 @@ fn new_fetches_input_prompt_and_sample() {
     assert_eq!(read(repo.path(), "inputs/2026/day01/input.txt"), "1\n2\n");
     assert!(read(repo.path(), "inputs/2026/day01/prompt.md").contains("--- Day 1"));
     assert_eq!(read(repo.path(), "inputs/2026/day01/sample.txt"), "1\n2\n");
-    assert!(read(repo.path(), "inputs/2026/day01/mentor.md").contains("# Day 01 mentor"));
+    assert!(read(repo.path(), "python/day01_mentor.md").contains("# Day 01 mentor"));
 }
 
 #[test]
@@ -152,7 +152,7 @@ fn new_does_not_call_the_model_by_default() {
         .args(["new", "1"])
         .assert()
         .success();
-    assert!(!repo.path().join("inputs/2026/day01/mentor.md").exists());
+    assert!(!repo.path().join("python/day01_mentor.md").exists());
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn new_with_ai_writes_the_mentor_brief() {
         .args(["new", "1", "--ai"])
         .assert()
         .success();
-    assert!(read(repo.path(), "inputs/2026/day01/mentor.md").contains("# Day 01 mentor"));
+    assert!(read(repo.path(), "python/day01_mentor.md").contains("# Day 01 mentor"));
 }
 
 #[test]

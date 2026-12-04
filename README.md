@@ -37,10 +37,10 @@ Paste the Part 1 answer into the browser, then:
 ```bash
 aoc new 1                     # "Part Two unlocked": prompt.md, sample2.txt and the
                               # part-two test are added
-aoc mentor 1                  # only when you are stuck: traps, edge cases, signposts
-aoc review 1                  # after solving: prose in inputs/<year>/day<dd>/review.md,
-                              # optimised code in python/day01_review.py
-                              # (kotlin/.../Day01Review.kt with --lang kt)
+aoc mentor 1                  # only when stuck: python/day01_mentor.md
+aoc review 1                  # after solving: python/day01_review.md (prose) and
+                              # python/day01_review.py (optimised code); with --lang kt,
+                              # kotlin/.../Day01Review.md and Day01Review.kt
 ```
 
 Nothing is submitted from the CLI. `aoc new --force` re-renders the day's four template
@@ -60,7 +60,9 @@ files over what is there (and says which ones), leaving `input.txt`, `prompt.md`
 ## Layout
 
 ```
-inputs/<year>/day<dd>/    input.txt, sample.txt, prompt.md, mentor.md   (gitignored)
+inputs/<year>/day<dd>/    input.txt, sample.txt, sample2.txt, prompt.md (gitignored)
+python/day<dd>_mentor.md  the briefing for Python (day<dd>_review.md the same, after review)
+kotlin/.../Day<dd>Mentor.md  the same for Kotlin
 kotlin/src/main/kotlin/Utils.kt   input loader, shared by every day
 kotlin/src/main/kotlin/Day<dd>.kt parse/part1/part2 and a main that prints both
 kotlin/src/test/kotlin/Day<dd>Test.kt
