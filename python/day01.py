@@ -2,6 +2,7 @@
 
 import math
 from collections import Counter
+from operator import itemgetter
 
 from utils import input_text
 
@@ -11,11 +12,11 @@ def parse(data: str) -> list[str]:
 
 
 def part1(data: str) -> int:
-    return math.prod([x[0] for x in Counter(map(int, data.split())).most_common(3)])
+    return math.prod(map(itemgetter(0), Counter(map(int, data.split())).most_common(3)))
 
 
 def part2(data: str) -> int:
-    return math.prod([x[0] for x in Counter(map(int, data.split())).most_common()[-3:]])
+    return math.prod(map(itemgetter(0), Counter(map(int, data.split())).most_common()[-3:]))
 
 
 if __name__ == "__main__":

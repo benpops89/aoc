@@ -1,21 +1,23 @@
-# aoc review · day 01 · Python · deepseek-v4.1-flash · 2026-12-04 00:06
+# aoc review · day 01 · Python · deepseek-v4.1-flash · 2026-12-07 23:31
 
 def part1_optimised(data: str) -> int:
     import heapq
-    import math
     from collections import Counter
+    from math import prod
 
     counts = Counter(map(int, data.split()))
-    return math.prod(heapq.nlargest(3, counts, key=counts.__getitem__))
+    best = heapq.nlargest(3, counts.items(), key=lambda kv: kv[1])
+    return prod(item_id for item_id, _ in best)
 
 
 def part2_optimised(data: str) -> int:
     import heapq
-    import math
     from collections import Counter
+    from math import prod
 
     counts = Counter(map(int, data.split()))
-    return math.prod(heapq.nsmallest(3, counts, key=counts.__getitem__))
+    worst = heapq.nsmallest(3, counts.items(), key=lambda kv: kv[1])
+    return prod(item_id for item_id, _ in worst)
 
 
 if __name__ == "__main__":
